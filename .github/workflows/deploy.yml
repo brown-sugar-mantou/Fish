@@ -33,9 +33,46 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  smoke:
+    # Open the page that was just deployed, check it loads without console errors,
+    # and play the new-player flow from creating the curator to the end of the tutorial.
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Wait for the deployed page
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS -o /dev/null "$PAGE_URL" && exit 0
+            sleep 10
+          done
+          echo "Deployed page never answered: $PAGE_URL" && exit 1
+      - name: Smoke check
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+        # one retry: GitHub Pages' CDN can serve the previous build for a short while
+        run: npm run smoke -- "$PAGE_URL" || (sleep 60 && npm run smoke -- "$PAGE_URL")
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshots
+          path: smoke-artifacts
+          if-no-files-found: ignore

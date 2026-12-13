@@ -147,7 +147,7 @@ function closeAllModals(): void {
   showOrders.value = false
   showMemorial.value = false
   showHub.value = false
-  showCharacter.value = false
+  if (props.game.save.player.avatar !== null) showCharacter.value = false // the first-run pick cannot be skipped
   showBackup.value = false
   showHelp.value = false
   showStats.value = false
