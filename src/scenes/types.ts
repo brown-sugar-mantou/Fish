@@ -9,6 +9,8 @@ export interface Scene {
   start(): void
   stop(): void
   unmount(): void
+  /** Call `done` once the scene has drawn its first frame (or given up), so a loading cover can go. Scenes that draw at once need not have it. */
+  onReady?(done: () => void): void
   /** Place furniture from the stock (an item id), or leave build mode (null). Scenes without a hall ignore it. */
   setBuildMode?(itemId: string | null): void
   /** Tidy up what is already placed: pick pieces up, move them, put them away. */

@@ -1,6 +1,6 @@
 import type { Scene, SceneId } from './types'
 
-type OptionalMethod = Exclude<keyof Scene, 'id' | 'mount' | 'start' | 'stop' | 'unmount'>
+type OptionalMethod = Exclude<keyof Scene, 'id' | 'mount' | 'start' | 'stop' | 'unmount' | 'onReady'>
 
 export interface LazySceneOptions {
   /** Show something in `container` while the scene's code downloads; returns how to take it away again. */
@@ -43,9 +43,11 @@ export class LazyScene implements Scene {
 
   private ready(scene: Scene): void {
     if (this.disposed || !this.container) return
-    this.clearPlaceholder()
     scene.mount(this.container)
     this.inner = scene
+    // keep the loading card up until the scene has something to show (the 3D hall still fetches its models)
+    if (scene.onReady) scene.onReady(() => { if (this.inner === scene) this.clearPlaceholder() })
+    else this.clearPlaceholder()
     for (const [name, args] of this.queued) (scene[name] as ((...a: unknown[]) => void) | undefined)?.(...args)
     this.queued.clear()
     if (this.running) scene.start()
@@ -103,13 +105,13 @@ export class LazyScene implements Scene {
   setQuality(...args: Parameters<NonNullable<Scene['setQuality']>>): void { this.call('setQuality', args) }
 }
 
-/** A plain "loading" card in the hall's colours, shown while the 3D code downloads. */
+/** A plain "loading" card in the hall's colours, laid over the scene until it has drawn its first frame. */
 export function loadingPlaceholder(text: string): (container: HTMLElement) => () => void {
   return (container) => {
     const el = document.createElement('div')
     el.setAttribute('role', 'status')
     el.style.cssText =
-      'width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--ink);font:600 15px system-ui;' +
+      'position:absolute;inset:0;z-index:1;pointer-events:none;display:flex;align-items:center;justify-content:center;color:var(--ink);font:600 15px system-ui;' +
       'background:linear-gradient(180deg,#bfe3f2 0%,#dff1f2 55%,#f3ecd9 100%)'
     el.textContent = text
     container.appendChild(el)

@@ -230,6 +230,8 @@ export class Shop3DScene implements Scene {
   private showUntil = 0
   private showCooldownAt = 0
   private lastStaffCleanAt = 0
+  /** Waiting for the first drawn frame (or a failure); null once it has happened. */
+  private readyWaiters: (() => void)[] | null = []
 
   constructor(
     private readonly game: Game,
@@ -246,6 +248,18 @@ export class Shop3DScene implements Scene {
     window.addEventListener('keyup', this.onCamKey)
     window.addEventListener('blur', this.onBlur)
     void this.init().catch((e) => this.fail(e))
+  }
+
+  onReady(done: () => void): void {
+    if (this.readyWaiters) this.readyWaiters.push(done)
+    else done()
+  }
+
+  private markReady(): void {
+    const waiters = this.readyWaiters
+    if (!waiters) return
+    this.readyWaiters = null
+    waiters.forEach((w) => w())
   }
 
   /** Look at a point of the hall from a distance (the camera direction stays fixed). */
@@ -559,6 +573,7 @@ export class Shop3DScene implements Scene {
       this.host.textContent = '這個裝置無法顯示 3D 畫面，先用 2D 魚缸吧。'
       this.host.style.cssText += ';display:flex;align-items:center;justify-content:center;color:var(--ink);text-align:center;padding:24px'
     }
+    this.markReady()
     this.hooks.say('這個裝置無法顯示 3D 畫面')
     this.hooks.unavailable()
   }
@@ -1338,6 +1353,7 @@ export class Shop3DScene implements Scene {
     this.updateCamera()
     this.updateSun()
     rt.renderer.render(rt.scene, rt.camera)
+    this.markReady()
   }
 
   private onDown = (ev: PointerEvent): void => {
@@ -2014,6 +2030,7 @@ export class Shop3DScene implements Scene {
     this.nightLights.tick(dt / 1000)
     this.updateSun()
     rt.renderer.render(rt.scene, rt.camera)
+    this.markReady()
     this.raf = requestAnimationFrame(this.frame)
   }
 

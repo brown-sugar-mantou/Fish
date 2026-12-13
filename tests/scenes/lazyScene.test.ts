@@ -44,8 +44,21 @@ describe('LazyScene', () => {
     expect(lazy.loaded()).toBe(false)
     d.resolve(fakeScene(log))
     await flush()
-    expect(log).toEqual(['placeholder', 'placeholder gone', 'mount', 'start'])
+    expect(log).toEqual(['placeholder', 'mount', 'placeholder gone', 'start'])
     expect(lazy.loaded()).toBe(true)
+  })
+
+  it('keeps the placeholder until a scene with onReady has drawn its first frame', async () => {
+    const log: string[] = []
+    const d = deferred<Scene>()
+    let ready: (() => void) | null = null
+    const lazy = new LazyScene('aquarium3d', () => d.promise, { placeholder: () => () => log.push('placeholder gone') })
+    lazy.mount(container)
+    d.resolve({ ...fakeScene(log), onReady: (done) => { ready = done } })
+    await flush()
+    expect(log).toEqual(['mount'])
+    ready!()
+    expect(log).toEqual(['mount', 'placeholder gone'])
   })
 
   it('does not start a scene that was stopped while it loaded', async () => {
