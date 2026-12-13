@@ -10,7 +10,8 @@
     "test": "vitest run",
     "build:species": "tsx scripts/build-species.ts",
     "audit:style": "tsx scripts/style-audit.ts",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "assets:q": "node tools/asset-workshop/export.mjs"
   },
   "dependencies": {
     "three": "^0.170.0",
@@ -21,6 +22,7 @@
     "@types/three": "^0.170.0",
     "@vitejs/plugin-vue": "^6.1.1",
     "playwright": "^1.66.0",
+    "three-r128": "npm:three@^0.128.0",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vite": "^8.4.1",

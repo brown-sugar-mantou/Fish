@@ -15,7 +15,7 @@ const emit = defineEmits<{
   close: []
 }>()
 
-const ICONS: Record<FurnitureCategory, string> = { 互動設施: '🕹️', 庭園: '🌳', 室內: '🛋️', 展示: '🏺', 地面: '🪑', 牆面: '🖼️', 展示缸: '🐠' }
+const ICONS: Record<FurnitureCategory, string> = { 可愛Q版: '🍮', 互動設施: '🕹️', 庭園: '🌳', 室內: '🛋️', 展示: '🏺', 地面: '🪑', 牆面: '🖼️', 展示缸: '🐠' }
 const filter = ref<'全部' | FurnitureCategory>('全部')
 
 const entries = computed(() =>

@@ -113,7 +113,7 @@ export function describePropInteraction(def: FurnitureDef, piece: PlacedFurnitur
   if (/fountain|birdbath|barrel_rain/.test(id)) {
     return { kind: 'fountain', hint: '點擊觸發水花許願' }
   }
-  if (/ticket_kiosk|gate_booth|feed_dispenser|snack_cart|trash_bin|mailbox/.test(id)) {
+  if (/ticket_kiosk|gate_booth|feed_dispenser|snack_cart|trash_bin|mailbox|vending/.test(id)) {
     return { kind: 'service', hint: '點擊使用館內設施' }
   }
   if (/science_wall|whale_skeleton|info_sign|signpost|book|globe|display_|aquascape/.test(id)) {
@@ -125,7 +125,7 @@ export function describePropInteraction(def: FurnitureDef, piece: PlacedFurnitur
   if (/telescope|lighthouse|ship_wheel|anchor/.test(id)) {
     return { kind: 'telescope', hint: '點擊眺望海景' }
   }
-  if (id === 'prop_treasure_chest' || id === 'prop_arcade_coin' || /coin_medallion_/.test(id)) {
+  if (id === 'prop_treasure_chest' || id === 'prop_arcade_coin' || /coin_medallion_|shipwreck/.test(id)) {
     return { kind: 'treasure', hint: '點擊欣賞閃亮紀念寶物！' }
   }
   if (/plush|whale|penguin_statue|coral_sculpture|balloon|gacha_capsule|mini_fish/.test(id)) {
@@ -183,6 +183,7 @@ export function runPropInteraction(
       if (def.id.includes('ticket') || def.id.includes('booth')) return { message: '🎟️ 收取自動售票機門票收益！', coins: 8 }
       if (def.id.includes('feed_dispenser')) return { message: '🍤 打開飼料補給，前往商店看看飼料吧！', openShop: true }
       if (def.id.includes('snack_cart')) return { message: '🧋 買了一杯海鹽氣泡飲，館長元氣滿滿！' }
+      if (def.id.includes('vending')) return { message: '🧃 投幣咚！滾出一瓶軟糖汽水，Q 彈又冰涼～' }
       if (def.id.includes('trash_bin')) return { message: '✨ 順手整理了環境，水族館一塵不染！', coins: 2 }
       if (def.id.includes('mailbox')) return { message: pick(POSTCARDS) }
       return { message: `使用了「${def.name}」` }

@@ -100,3 +100,30 @@ describe('plaza & hanging additions', () => {
     }
   })
 })
+
+describe('the cute Q-style pieces from the asset workshop', () => {
+  const manifest = JSON.parse(readFileSync('docs/manifests/q_workshop_manifest.json', 'utf8')) as {
+    assets: { id: string; tris: number; bytes: number; size: number[]; min: number[]; max: number[] }[]
+  }
+  const cute = FURNITURE.filter((f) => f.category === '可愛Q版')
+  it('sells every exported model in its own category', () => {
+    expect(FURNITURE_CATEGORIES[0]).toBe('可愛Q版')
+    expect(cute.map((f) => f.id).sort()).toEqual(manifest.assets.map((a) => a.id).sort())
+  })
+  it('sizes each piece after its model, standing centred on its origin', () => {
+    for (const def of cute) {
+      const m = manifest.assets.find((a) => a.id === def.id)!
+      expect(m.min[1], `${def.id} on the floor`).toBeCloseTo(0, 3)
+      expect(Math.abs(m.min[0] + m.max[0]), `${def.id} centred x`).toBeLessThan(0.02)
+      expect(Math.abs(m.min[2] + m.max[2]), `${def.id} centred z`).toBeLessThan(0.02)
+      expect(Math.abs(def.footprint!.w - m.size[0]), `${def.id} width`).toBeLessThan(0.1)
+      expect(Math.abs(def.footprint!.d - m.size[2]), `${def.id} depth`).toBeLessThan(0.1)
+    }
+  })
+  it('keeps each model within the large-piece budget', () => {
+    for (const m of manifest.assets) {
+      expect(m.tris, m.id).toBeLessThanOrEqual(10000)
+      expect(m.bytes, m.id).toBeLessThanOrEqual(360000)
+    }
+  })
+})

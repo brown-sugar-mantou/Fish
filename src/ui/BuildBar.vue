@@ -12,7 +12,7 @@ const emit = defineEmits<{ pick: [id: string]; organize: []; rotate: []; tile: [
 
 const TILE_NAMES: Record<Ground, string> = { lobby: '大廳磚', compass: '羅盤磚', wave: '波浪磚', plaza: '廣場石磚', whale: '鯨魚磚', pool: '淺水池磚', path: '花園步道', grass: '草地', wood: '木地板', waterfront: '海岸磚' }
 const TILE_ICONS: Record<Ground, string> = { lobby: '🏛️', compass: '🧭', wave: '🌊', plaza: '🪨', whale: '🐳', pool: '💧', path: '🌿', grass: '🌱', wood: '🪵', waterfront: '🏖️' }
-const CAT_ICONS: Record<FurnitureCategory, string> = { 互動設施: '🕹️', 庭園: '🌳', 室內: '🛋️', 展示: '🏺', 地面: '🪑', 牆面: '🖼️', 展示缸: '🐠' }
+const CAT_ICONS: Record<FurnitureCategory, string> = { 可愛Q版: '🍮', 互動設施: '🕹️', 庭園: '🌳', 室內: '🛋️', 展示: '🏺', 地面: '🪑', 牆面: '🖼️', 展示缸: '🐠' }
 
 const tab = ref<'interactive' | 'stock' | 'tile'>(props.tile ? 'tile' : 'stock')
 const selectedId = ref<string | null>(props.itemId)

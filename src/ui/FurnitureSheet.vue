@@ -6,7 +6,7 @@ import ModelThumb from './ModelThumb.vue'
 const props = defineProps<{ stock: Record<string, number>; charm: number; placed: number }>()
 const emit = defineEmits<{ buy: [id: string]; build: [id: string] }>()
 
-const ICONS: Record<FurnitureCategory, string> = { 互動設施: '🕹️', 庭園: '🌳', 室內: '🛋️', 展示: '🏺', 地面: '🪑', 牆面: '🖼️', 展示缸: '🐠' }
+const ICONS: Record<FurnitureCategory, string> = { 可愛Q版: '🍮', 互動設施: '🕹️', 庭園: '🌳', 室內: '🛋️', 展示: '🏺', 地面: '🪑', 牆面: '🖼️', 展示缸: '🐠' }
 const category = ref<FurnitureCategory>('互動設施')
 const items = computed(() => FURNITURE.filter((f) => f.category === category.value))
 const charmShown = computed(() => Math.min(CHARM_CAP, props.charm))

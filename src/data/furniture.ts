@@ -3,8 +3,8 @@ import type { Zone } from './types'
 /** floor: free on the 0.5 m grid; rug: flat and walkable; wall: only on a hanging spot of the west wall. */
 export type FurnitureKind = 'floor' | 'rug' | 'wall'
 
-export type FurnitureCategory = '互動設施' | '庭園' | '室內' | '展示' | '地面' | '牆面' | '展示缸'
-export const FURNITURE_CATEGORIES: readonly FurnitureCategory[] = ['互動設施', '庭園', '室內', '展示', '地面', '牆面', '展示缸']
+export type FurnitureCategory = '可愛Q版' | '互動設施' | '庭園' | '室內' | '展示' | '地面' | '牆面' | '展示缸'
+export const FURNITURE_CATEGORIES: readonly FurnitureCategory[] = ['可愛Q版', '互動設施', '庭園', '室內', '展示', '地面', '牆面', '展示缸']
 
 export interface FurnitureDef {
   /** The model's file name without .glb. */
@@ -213,7 +213,16 @@ export const FURNITURE: readonly FurnitureDef[] = [
   f('coin_medallion_turtle', '海龜壓紋紀念幣', '展示', 'floor', 75, 2, [0.2, 0.2]),
   f('booth_photo_props', '拍貼皇冠墨鏡道具組', '室內', 'floor', 95, 2, [0.4, 0.25]),
   f('prop_polaroid_3d', '3D 拍立得紀念照', '展示', 'floor', 65, 1, [0.25, 0.2]),
+  // cute squishy "Q" pieces made from the V2.1 asset workshop (tools/asset-workshop, docs/manifests/q_workshop_manifest.json)
+  f('q_reef_tank', 'Q彈珊瑚礁展缸', '可愛Q版', 'floor', 480, 4, [2.45, 1.05]),
+  f('q_vending_machine', '軟糖點心販賣機', '可愛Q版', 'floor', 200, 3, [1.06, 0.8]),
+  f('q_shipwreck', 'Q版小沉船造景', '可愛Q版', 'floor', 380, 4, [2.36, 1.14]),
 ]
+
+/** The cute Q-style models (made by tools/asset-workshop) keep an ink outline in the hall and bounce like jelly. */
+export function isCuteModel(file: string): boolean {
+  return file.startsWith('q_')
+}
 
 const BY_ID = new Map(FURNITURE.map((d) => [d.id, d]))
 

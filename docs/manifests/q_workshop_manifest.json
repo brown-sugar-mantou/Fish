@@ -1,0 +1,84 @@
+{
+  "pack": "q_workshop",
+  "source": "tools/asset-workshop/original/v2_1_3d_b62.html",
+  "assets": [
+    {
+      "id": "q_reef_tank",
+      "file": "public/assets/models/q_reef_tank.glb",
+      "code": "01_reef_tank",
+      "variant": "D1",
+      "name": "#01 現代珊瑚礁全景展缸",
+      "tris": 4804,
+      "meshes": 10,
+      "materials": 10,
+      "min": [
+        -1.225,
+        0,
+        -0.525
+      ],
+      "max": [
+        1.225,
+        1.71,
+        0.525
+      ],
+      "size": [
+        2.45,
+        1.71,
+        1.05
+      ],
+      "bytes": 190252
+    },
+    {
+      "id": "q_shipwreck",
+      "file": "public/assets/models/q_shipwreck.glb",
+      "code": "12_scenery_shipwreck",
+      "variant": "E1",
+      "name": "#12 海底沉船殘骸造景",
+      "tris": 7306,
+      "meshes": 5,
+      "materials": 5,
+      "min": [
+        -1.179,
+        0,
+        -0.569
+      ],
+      "max": [
+        1.179,
+        1.103,
+        0.569
+      ],
+      "size": [
+        2.359,
+        1.103,
+        1.139
+      ],
+      "bytes": 264220
+    },
+    {
+      "id": "q_vending_machine",
+      "file": "public/assets/models/q_vending_machine.glb",
+      "code": "34_comm_vending_machine",
+      "variant": "V1",
+      "name": "#34 海洋主題點心飲料自動販賣機",
+      "tris": 2876,
+      "meshes": 12,
+      "materials": 12,
+      "min": [
+        -0.53,
+        0,
+        -0.399
+      ],
+      "max": [
+        0.53,
+        1.583,
+        0.399
+      ],
+      "size": [
+        1.06,
+        1.583,
+        0.798
+      ],
+      "bytes": 93184
+    }
+  ]
+}

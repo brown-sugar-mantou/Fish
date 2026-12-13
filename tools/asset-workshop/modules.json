@@ -1,0 +1,27 @@
+{
+  "note": "large: centrepieces over about 2 m (landmarks, big scenery) get the larger budget",
+  "budget": {
+    "tris": 6000,
+    "materials": 12,
+    "bytes": 256000,
+    "large": {
+      "tris": 10000,
+      "bytes": 360000
+    }
+  },
+  "modules": [
+    {
+      "code": "01_reef_tank",
+      "id": "q_reef_tank"
+    },
+    {
+      "code": "34_comm_vending_machine",
+      "id": "q_vending_machine"
+    },
+    {
+      "code": "12_scenery_shipwreck",
+      "id": "q_shipwreck",
+      "large": true
+    }
+  ]
+}

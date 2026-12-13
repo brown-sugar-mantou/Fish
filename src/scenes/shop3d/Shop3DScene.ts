@@ -40,6 +40,7 @@ import {
 import { disposeWorld, instantiate, loadMore, loadWorld, materialsByName, waterVolumes } from './hallLoader'
 import { buildShopRoom } from './shopRoom'
 import { applyAnimeToonStyle } from './toonStyle'
+import { JELLY_DURATION, jellyPose, type JellyKind } from './jelly'
 import { moveToward, type Point2, type Rect } from './layout'
 import { BuildMode, type Builder } from './buildMode'
 import { TileMode } from './tileMode'
@@ -49,7 +50,7 @@ import { groundAt } from '../../game/furniture'
 import { Bubbles, FishSwarm, ZONE_WATER, buildTankWater, distributeFish } from './tankWater'
 import { tankSlots } from '../../game/tanks'
 import { BASE_DISPLAY_CAP } from '../../data/economy'
-import { furnitureById } from '../../data/furniture'
+import { furnitureById, isCuteModel } from '../../data/furniture'
 import { CHARM_CAP, TUNNEL } from '../../data/furniture'
 import { charmOf } from '../../game/furniture'
 import { readyCoinsByZone } from '../../game/hints'
@@ -220,7 +221,8 @@ export class Shop3DScene implements Scene {
   private businessClosed = false
   private closedSign: THREE_NS.Sprite | null = null
   private propCooldowns = new Map<string, number>()
-  private propBounces = new Map<string, number>()
+  /** Furniture in the middle of a jelly motion (dropped in or tapped): seconds in, and its resting height and scale. */
+  private jellies = new Map<string, { kind: JellyKind; t: number; baseY: number; baseSX: number; baseSY: number; baseSZ: number }>()
   private sitting: { x: number; z: number; y: number } | null = null
   private keeperSpeechUntil = 0
   private visitorChatAt = 0
@@ -1225,6 +1227,35 @@ export class Shop3DScene implements Scene {
     }
   }
 
+  /** Start (or restart) a jelly motion on a placed piece; a drop never cuts into a tap that is already playing. */
+  private startJelly(uid: string, kind: JellyKind): void {
+    const obj = this.rt?.furniture.get(uid)?.obj
+    if (!obj) return
+    const cur = this.jellies.get(uid)
+    const base = cur ?? { baseY: obj.position.y, baseSX: obj.scale.x, baseSY: obj.scale.y, baseSZ: obj.scale.z }
+    this.jellies.set(uid, { kind, t: 0, baseY: base.baseY, baseSX: base.baseSX, baseSY: base.baseSY, baseSZ: base.baseSZ })
+  }
+
+  /** Advance the jelly motions; the shadow map is drawn again once a motion ends (shadows are static). */
+  private tickJellies(rt: Runtime, dtSec: number): void {
+    let ended = false
+    for (const [uid, j] of this.jellies) {
+      const obj = rt.furniture.get(uid)?.obj
+      j.t += dtSec
+      const done = j.t >= JELLY_DURATION[j.kind]
+      const pose = jellyPose(j.kind, done ? JELLY_DURATION[j.kind] : j.t)
+      if (obj) {
+        obj.position.y = j.baseY + pose.lift
+        obj.scale.set(j.baseSX * pose.sxz, j.baseSY * pose.sy, j.baseSZ * pose.sxz)
+      }
+      if (done || !obj) {
+        this.jellies.delete(uid)
+        ended = true
+      }
+    }
+    if (ended) refreshShadows(rt.renderer)
+  }
+
   /**
    * Make the hall show the furniture the player placed: add, move and remove only what changed, then rebuild the
    * obstacles. Models that have not been fetched yet are loaded first (once); a file that fails is left out.
@@ -1236,6 +1267,7 @@ export class Shop3DScene implements Scene {
     const sig = `${rt.marketOpen}|${placed.map((p) => `${p.uid}:${p.itemId}:${p.x}:${p.z}:${p.rot}:${p.mount ?? ''}`).join(';')}`
     if (sig === rt.furnitureSig) return
     if (!this.ensureLoaded(rt, placed.map((p) => furniturePlacement(p).file), () => this.syncFurniture())) return
+    const firstSync = rt.furnitureSig === ''
     rt.furnitureSig = sig
     const keep = new Set(placed.map((p) => p.uid))
     for (const [uid, entry] of rt.furniture) {
@@ -1257,7 +1289,8 @@ export class Shop3DScene implements Scene {
         const src = rt.world.get(placement.file)
         if (!src) continue
         obj = instantiate(src, placement)
-        applyAnimeToonStyle(rt.T, obj, { outline: false })
+        // the cute Q-style pieces keep the ink outline they were designed with
+        applyAnimeToonStyle(rt.T, obj, { outline: isCuteModel(placement.file) })
       }
       obj.updateMatrixWorld(true)
       const box = new rt.T.Box3().setFromObject(obj)
@@ -1281,6 +1314,9 @@ export class Shop3DScene implements Scene {
       }
       rt.scene.add(obj)
       rt.furniture.set(p.uid, { obj, key: JSON.stringify(p), box })
+      if (firstSync) continue
+      this.jellies.delete(p.uid)
+      this.startJelly(p.uid, 'drop') // a piece the player just set down drops in with a squishy bounce
       if (p.zone && furnitureById(p.itemId)?.tank) this.addTankRig(rt, p.uid, p.zone, obj)
     }
     refreshShadows(rt.renderer)
@@ -1588,8 +1624,8 @@ export class Shop3DScene implements Scene {
         return
       }
     }
-    // Bouncy visual feedback on the interacted 3D mesh
-    this.propBounces.set(uid, 0.32)
+    // Squishy feedback on the tapped 3D model
+    this.startJelly(uid, 'poke')
     let lampOn = true
     if (interaction.kind === 'lamp') {
       lampOn = !(this.lampStates.get(uid) ?? true)
@@ -1952,18 +1988,7 @@ export class Shop3DScene implements Scene {
         QCharEngine.animate(rig3d, vAction, this.clock, dtSec)
       }
     }
-    for (const [uid, rem] of this.propBounces) {
-      const next = rem - dtSec
-      const obj = rt.furniture.get(uid)?.obj
-      if (next <= 0 || !obj) {
-        if (obj) obj.scale.set(1, 1, 1)
-        this.propBounces.delete(uid)
-      } else {
-        const s = 1 + Math.sin((next / 0.32) * Math.PI) * 0.12
-        obj.scale.set(s, 1 / Math.sqrt(s), s)
-        this.propBounces.set(uid, next)
-      }
-    }
+    this.tickJellies(rt, dtSec)
     for (const s of rt.swarms) {
       if (rt.frustum.intersectsSphere(s.swarm.boundsSphere)) s.swarm.update(this.clock)
     }
