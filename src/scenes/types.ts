@@ -27,6 +27,6 @@ export interface Scene {
   setTimeOverride?(mode: 'auto' | 'dawn' | 'day' | 'sunset' | 'night'): void
   /** Toggle closing hours in 3D hall (visitors smoothly exit via entrance & CLOSED sign appears). */
   setBusinessClosed?(closed: boolean): void
-  /** Switch 3D rendering quality preset ('smooth' disables dynamic shadows & lowers DPR; 'high' enables 1536 shadows). */
+  /** Switch 3D rendering quality preset ('smooth' disables shadows & lowers DPR; 'high' enables static 1536 shadows). */
   setQuality?(mode: 'smooth' | 'high'): void
 }

@@ -66,6 +66,7 @@ type THREE = typeof THREE_NS
 import { createSpeechTexture, pickVisitorLine } from './visitorSpeech'
 import { describePropInteraction, runPropInteraction } from './propInteract'
 import { QCharEngine, type QCharAction, type QCharRig } from './qCharEngine'
+import { groundCharacter, refreshShadows, useStaticShadows } from './staticShadows'
 import { dayNightAt } from './dayNight'
 import { NightLightController } from './nightLighting'
 import { INTERACTIVE_MACHINE_MAP, buildInteractiveMachine3D, isCustomMachineModel } from './interactiveMachines'
@@ -264,6 +265,7 @@ export class Shop3DScene implements Scene {
     const next = QCharEngine.build(rt.T, cfg, 'game')
     next.root.position.set(this.pos.x, groundHeight(this.pos.x, this.pos.z), this.pos.z)
     next.root.rotation.y = this.keeperYaw
+    groundCharacter(rt.T, next.root)
     rt.scene.add(next.root)
     rt.keeper3d = next
   }
@@ -578,6 +580,7 @@ export class Shop3DScene implements Scene {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, smooth ? 1.2 : 1.5))
     renderer.shadowMap.enabled = !smooth
     renderer.shadowMap.type = T.PCFShadowMap
+    useStaticShadows(renderer) // drawn once, then only when the shadow region or the hall changes (refreshShadows)
     const canvas = renderer.domElement
     canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none'
     this.host.appendChild(canvas)
@@ -684,6 +687,7 @@ export class Shop3DScene implements Scene {
     const keeperCfg = (this.game.save.player as { qChar?: Record<string, unknown> }).qChar ?? QCharEngine.PRESETS[0]
     const keeper3d = QCharEngine.build(T, keeperCfg, 'game')
     keeper3d.root.position.set(this.pos.x, groundHeight(this.pos.x, this.pos.z), this.pos.z)
+    groundCharacter(T, keeper3d.root)
     scene.add(keeper3d.root)
     keeper.root.visible = false
     const rt: Runtime = {
@@ -823,6 +827,7 @@ export class Shop3DScene implements Scene {
         rig3d = QCharEngine.build(T, preset, 'game')
         rig3d.root.position.set(start.x, groundHeight(start.x, start.z), start.z)
         rig3d.root.visible = true
+        groundCharacter(T, rig3d.root)
         scene.add(rig3d.root)
       }
       const emote = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false }))
@@ -923,6 +928,7 @@ export class Shop3DScene implements Scene {
     if (!v.rig3d) {
       const rig = QCharEngine.build(rt.T, v.preset, 'game')
       rig.root.position.set(v.state.pos.x, groundHeight(v.state.pos.x, v.state.pos.z), v.state.pos.z)
+      groundCharacter(rt.T, rig.root)
       rt.scene.add(rig.root)
       v.rig3d = rig
     }
@@ -1085,6 +1091,7 @@ export class Shop3DScene implements Scene {
     rt.marketOpen = open
     for (const o of rt.marketModels.closed) o.visible = !open
     for (const o of rt.marketModels.open) o.visible = open
+    refreshShadows(rt.renderer)
     this.rebuildNavigation(rt)
     if (open) this.hooks.say('市集開張了！東邊的海岸步道可以逛了')
   }
@@ -1199,6 +1206,7 @@ export class Shop3DScene implements Scene {
       applyAnimeToonStyle(rt.T, obj, { outline: false })
       rt.scene.add(obj)
       rt.tiles.set(cellKey(cell), { obj, ground: want })
+      refreshShadows(rt.renderer)
     }
   }
 
@@ -1260,6 +1268,7 @@ export class Shop3DScene implements Scene {
       rt.furniture.set(p.uid, { obj, key: JSON.stringify(p), box })
       if (p.zone && furnitureById(p.itemId)?.tank) this.addTankRig(rt, p.uid, p.zone, obj)
     }
+    refreshShadows(rt.renderer)
     this.rebuildNavigation(rt)
     this.syncFish()
     this.syncDayNight(rt)
@@ -1298,6 +1307,7 @@ export class Shop3DScene implements Scene {
     const cam = rt.sun.shadow.camera
     Object.assign(cam, { left: -r.half, right: r.half, top: r.half, bottom: -r.half })
     cam.updateProjectionMatrix()
+    refreshShadows(rt.renderer) // the box moved: draw the (static) shadows once for the new region
   }
 
   private updateCamera(): void {
@@ -2009,7 +2019,7 @@ export class Shop3DScene implements Scene {
 
   private qualityMode: 'smooth' | 'high' = 'high'
 
-  /** Switch between ultra-smooth mode (no real-time shadow pass, DPR <= 1.2) and high quality (1536 shadows, DPR <= 1.5). */
+  /** Switch between ultra-smooth mode (no shadow pass, DPR <= 1.2) and high quality (static 1536 shadows, DPR <= 1.5). */
   setQuality(mode: 'smooth' | 'high'): void {
     this.qualityMode = mode
     const rt = this.rt
@@ -2018,7 +2028,7 @@ export class Shop3DScene implements Scene {
     rt.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, smooth ? 1.2 : 1.5))
     rt.renderer.shadowMap.enabled = !smooth
     rt.sun.castShadow = !smooth
-    rt.renderer.shadowMap.needsUpdate = !smooth
+    if (!smooth) refreshShadows(rt.renderer)
     this.resize()
   }
 
@@ -2102,6 +2112,7 @@ export class Shop3DScene implements Scene {
       const rig = QCharEngine.build(rt.T, preset, 'game')
       const start = VISIT_SPOTS[def.presetIndex % VISIT_SPOTS.length]
       rig.root.position.set(start.x, groundHeight(start.x, start.z), start.z)
+      groundCharacter(rt.T, rig.root)
       rt.scene.add(rig.root)
       rt.staff3d.set(id, {
         id,
