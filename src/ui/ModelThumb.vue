@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
-import { getFurnitureThumb, peekFurnitureThumb } from '../scenes/shop3d/thumbRenderer'
+
+// the renderer pulls in three.js, so it is fetched on the first thumbnail and not with the page
+type ThumbRenderer = typeof import('../scenes/shop3d/thumbRenderer')
+let renderer: ThumbRenderer | null = null
+let rendererLoad: Promise<ThumbRenderer> | null = null
+function thumbRenderer(): Promise<ThumbRenderer> {
+  rendererLoad ??= import('../scenes/shop3d/thumbRenderer').then((m) => (renderer = m))
+  return rendererLoad
+}
+const peek = (id: string): string | undefined => renderer?.peekFurnitureThumb(id)
 
 const props = defineProps<{
   itemId: string
@@ -8,16 +17,18 @@ const props = defineProps<{
   size?: number
 }>()
 
-const src = ref<string>(peekFurnitureThumb(props.itemId) ?? '')
+const src = ref<string>(peek(props.itemId) ?? '')
 
 async function load(id: string): Promise<void> {
-  const hit = peekFurnitureThumb(id)
+  const hit = peek(id)
   if (hit) {
     src.value = hit
     return
   }
   src.value = ''
-  const url = await getFurnitureThumb(id)
+  const r = renderer ?? (await thumbRenderer().catch(() => null))
+  if (!r) return // offline: the fallback icon stays
+  const url = await r.getFurnitureThumb(id)
   if (props.itemId === id && url) src.value = url
 }
 

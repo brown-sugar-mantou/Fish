@@ -6,10 +6,10 @@ import { describeImportError } from './game/startup'
 import type { SaveStore } from './storage/types'
 import { SceneManager } from './scenes/sceneManager'
 import { Tank2DScene } from './scenes/tank2d/Tank2DScene'
-import { Shop3DScene } from './scenes/shop3d/Shop3DScene'
+import { LazyScene, loadingPlaceholder } from './scenes/lazyScene'
 import type { HotspotAction } from './scenes/shop3d/hall'
 import { ZONE_LABELS } from './scenes/tank2d/layout'
-import type { SceneId } from './scenes/types'
+import type { Scene, SceneId } from './scenes/types'
 import { ZONES, type Zone } from './data/types'
 import { careCount } from './sim/fish'
 import ShopSheet from './ui/ShopSheet.vue'
@@ -434,6 +434,24 @@ function onShortcut(ev: KeyboardEvent): void {
   ev.preventDefault()
 }
 
+async function loadShop3D(): Promise<Scene> {
+  const { Shop3DScene } = await import('./scenes/shop3d/Shop3DScene')
+  return new Shop3DScene(props.game, {
+    act: onShopAction,
+    say,
+    unavailable: () => show('tank2d'),
+    built: refresh,
+    buildEnded: () => {
+      build.value = null
+      hoverInfo.value = null
+    },
+    near: (label) => (nearLabel.value = label),
+    onHoverInfo: (info) => (hoverInfo.value = info),
+    openMachine: (kind) => (activeMachine.value = kind),
+    nearMachine: (info) => (nearMachine.value = info),
+  })
+}
+
 onMounted(() => {
   window.addEventListener('keydown', onShortcut)
   if (!container.value) return
@@ -444,20 +462,14 @@ onMounted(() => {
       tank.setTool(tool.value)
       return tank
     },
+    // three.js and the 3D hall are fetched only now, so the page and its HUD show before the 3D code arrives
     aquarium3d: () =>
-      new Shop3DScene(props.game, {
-        act: onShopAction,
-        say,
-        unavailable: () => show('tank2d'),
-        built: refresh,
-        buildEnded: () => {
-          build.value = null
-          hoverInfo.value = null
+      new LazyScene('aquarium3d', loadShop3D, {
+        placeholder: loadingPlaceholder('🐠 水族館載入中…'),
+        failed: () => {
+          say('3D 水族館載入失敗，先用 2D 魚缸吧。')
+          show('tank2d')
         },
-        near: (label) => (nearLabel.value = label),
-        onHoverInfo: (info) => (hoverInfo.value = info),
-        openMachine: (kind) => (activeMachine.value = kind),
-        nearMachine: (info) => (nearMachine.value = info),
       }),
   })
   show('aquarium3d')
