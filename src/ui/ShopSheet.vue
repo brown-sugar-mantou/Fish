@@ -198,6 +198,8 @@ const sell = (id: string, zh: string, price: number) => run((save) => sellFish(s
 .shop {
   position: fixed;
   inset: 0;
+  /* Above the HUD (20) and bottom dock (12), below the tutorial banner (35). */
+  z-index: 32;
   display: flex;
   align-items: stretch;
   justify-content: center;

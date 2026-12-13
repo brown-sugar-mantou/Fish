@@ -71,6 +71,8 @@ const feedId = computed(() => (props.tool.tool === 'feed' ? props.tool.foodId : 
   bottom: calc(14px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: 20;
+  /* left: 50% alone caps shrink-to-fit width at half the window and wraps the tools. */
+  width: max-content;
   max-width: 96vw;
   display: flex;
   flex-direction: column;
@@ -87,6 +89,7 @@ const feedId = computed(() => (props.tool.tool === 'feed' ? props.tool.foodId : 
   left: 50%;
   bottom: calc(100% + 10px);
   transform: translateX(-50%);
+  width: max-content;
   max-width: 92vw;
   padding: 0.4rem 0.75rem;
   background: rgba(250, 246, 236, 0.96);

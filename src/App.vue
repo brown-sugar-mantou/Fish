@@ -108,6 +108,19 @@ function snap3DPostcard(): void {
   }, 'image/png')
 }
 const hoverInfo = ref<{ name: string; sub: string; x: number; y: number } | null>(null)
+/** Keep the mouse tooltip on screen: flip it to the left of / above the cursor near the right / bottom edge. */
+const hoverTipStyle = computed(() => {
+  const h = hoverInfo.value
+  if (!h) return {}
+  const flipX = h.x > window.innerWidth - 300
+  const flipY = h.y > window.innerHeight - 90
+  return {
+    left: flipX ? 'auto' : `${h.x + 16}px`,
+    right: flipX ? `${window.innerWidth - h.x + 12}px` : 'auto',
+    top: flipY ? 'auto' : `${h.y + 16}px`,
+    bottom: flipY ? `${window.innerHeight - h.y + 12}px` : 'auto',
+  }
+})
 const exportCode = ref('')
 const importText = ref('')
 const message = ref('')
@@ -830,7 +843,7 @@ onBeforeUnmount(() => {
     <div
       v-if="hoverInfo && active === 'aquarium3d'"
       class="hover-tip"
-      :style="{ left: `${hoverInfo.x + 16}px`, top: `${hoverInfo.y + 16}px` }"
+      :style="hoverTipStyle"
     >
       <strong>{{ hoverInfo.name }}</strong>
       <span>{{ hoverInfo.sub }}</span>
@@ -868,6 +881,27 @@ body,
   height: 100%;
   margin: 0;
 }
+/* Desktop: grow the whole rem-based UI on big monitors so the HUD and windows
+   don't shrink to a corner on 1440p / 4K-at-100% / ultrawide screens. Both the
+   width and the height must be large, so a 2560x1080 ultrawide stays at 16px. */
+html {
+  font-size: 16px;
+}
+@media (min-width: 1800px) and (min-height: 1000px) {
+  html {
+    font-size: 17px;
+  }
+}
+@media (min-width: 2300px) and (min-height: 1300px) {
+  html {
+    font-size: 19px;
+  }
+}
+@media (min-width: 3000px) and (min-height: 1700px) {
+  html {
+    font-size: 23px;
+  }
+}
 body {
   cursor: var(--cursor-arrow, default);
   background: var(--paper);
@@ -899,6 +933,8 @@ textarea {
   left: 50%;
   bottom: 22px;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
   margin: 0;
   padding: 6px 14px;
   border-radius: 999px;
@@ -1088,6 +1124,7 @@ textarea {
   transform: translateX(-50%);
   z-index: 30;
   margin: 0;
+  width: max-content;
   max-width: 90vw;
   padding: 0.5rem 1.1rem;
   border-radius: 999px;
@@ -1113,6 +1150,8 @@ textarea {
 .sheet {
   position: fixed;
   inset: 0;
+  /* Above the HUD (20) and bottom dock (12), below the tutorial banner (35). */
+  z-index: 32;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1355,6 +1394,10 @@ textarea {
   cursor: pointer;
   transition: background 0.15s, transform 0.12s;
 }
+.pill-group .cute-svg {
+  width: 1.875rem;
+  height: 1.875rem;
+}
 .h-ico {
   font-size: 1.45rem;
   line-height: 1.85rem;
@@ -1384,9 +1427,55 @@ textarea {
   background: rgba(96, 200, 255, 0.28);
   transform: translateY(-2px);
 }
+/* Narrow desktop windows (1024–1279px): tighten the top bar so the profile
+   card, the scene switch and all action buttons stay on one row instead of
+   wrapping and pushing the clock down over the scene. */
+@media (max-width: 1279px) {
+  .hud-corners {
+    gap: 0.4rem;
+  }
+  .hud-actions {
+    gap: 0.3rem;
+  }
+  .pill-group {
+    gap: 0.2rem;
+    padding: 0.28rem 0.3rem;
+  }
+  .pill-group button {
+    min-width: 2.9rem;
+    min-height: 3.1rem;
+    padding: 0.28rem 0.3rem;
+    border-radius: 13px;
+  }
+  .pill-group .cute-svg {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+  .h-ico {
+    font-size: 1.25rem;
+    line-height: 1.6rem;
+  }
+  .h-txt {
+    font-size: 0.68rem;
+    letter-spacing: 0;
+  }
+}
+@media (max-width: 1099px) {
+  .pill-group button {
+    min-width: 2.55rem;
+    min-height: 2.55rem;
+  }
+  .pill-group button .h-txt {
+    display: none;
+  }
+  .hud-char {
+    gap: 0.4rem;
+    padding-right: 0.5rem;
+  }
+}
 .hud-edit-bar {
   position: fixed;
-  top: 0.6rem;
+  top: 8.2rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 60;
@@ -1446,8 +1535,8 @@ textarea {
 }
 .widget-ctrls {
   position: absolute;
-  top: -1.65rem;
-  right: 0;
+  top: -0.55rem;
+  right: -0.5rem;
   z-index: 30;
   display: flex;
   gap: 0.22rem;
@@ -1567,6 +1656,8 @@ textarea {
   flex-direction: column;
   align-items: center;
   gap: 0.45rem;
+  /* left: 50% would otherwise cap the shrink-to-fit width at half the window and wrap the quick-nav. */
+  width: max-content;
   max-width: 95vw;
   transition: bottom 0.18s ease;
 }

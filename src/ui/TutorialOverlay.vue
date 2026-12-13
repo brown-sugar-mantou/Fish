@@ -115,10 +115,12 @@ defineEmits<{
 }
 .tut-banner {
   position: fixed;
-  top: 4.4rem;
+  /* Below the top bar and the clock row so it never covers the opening hours. */
+  top: 8.1rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 35;
+  width: max-content;
   max-width: 92vw;
   display: flex;
   align-items: center;
