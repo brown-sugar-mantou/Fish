@@ -17,7 +17,7 @@ export const STAFF_CATALOG: readonly StaffDef[] = [
     name: '小晴導覽員',
     role: '館內導覽員',
     price: 600,
-    desc: '在館內巡迴導覽，讓遊客更開心並提升小費機率。',
+    desc: '在館內巡迴導覽，讓遊客更開心、小費來得更快。',
     presetIndex: 1,
   },
   {
@@ -70,37 +70,42 @@ export function unlockStaff(save: SaveData, staffId: string): SaveData {
   }
 }
 
+/** A badge in the 圖鑑. It is given out by itself (with its coins) as soon as the save meets it: nothing to claim. */
 export interface AchievementDef {
   id: string
   title: string
   desc: string
+  /** A short glyph drawn on the round badge. */
+  glyph: string
+  /** The badge's candy colour (a q.css colour name). */
+  color: 'pink' | 'aqua' | 'mint' | 'butter' | 'peach' | 'lilac'
   reward: number
   target: number
   value: (save: SaveData) => number
 }
 
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
-  { id: 'fish_5', title: '🐠 魚群起步', desc: '館內擁有 5 條以上的魚', reward: 100, target: 5, value: (s) => s.fish.length },
-  { id: 'fish_15', title: '🌊 海洋生態家', desc: '館內擁有 15 條以上的魚', reward: 260, target: 15, value: (s) => s.fish.length },
-  { id: 'furn_60', title: '🏛 佈置達人', desc: '場上擺放達 60 件模組', reward: 180, target: 60, value: (s) => s.furniture.length },
-  { id: 'coins_1000', title: '🪙 水族富翁', desc: '持有金幣達到 1,000 幣', reward: 200, target: 1000, value: (s) => s.player.coins },
-  { id: 'staff_1', title: '🧑‍✈️ 團隊啟航', desc: '用金幣解鎖 1 位 3D 館員助手', reward: 150, target: 1, value: (s) => (s.staffUnlocked ?? []).length },
-  { id: 'checkin_3', title: '📅 忠實館長', desc: '累積每日簽到 3 天', reward: 180, target: 3, value: (s) => s.dailyCheckIn?.streak ?? 0 },
+  { id: 'fish_5', title: '魚群起步', desc: '館內擁有 5 條以上的魚', glyph: '魚', color: 'aqua', reward: 100, target: 5, value: (s) => s.fish.length },
+  { id: 'fish_15', title: '海洋生態家', desc: '館內擁有 15 條以上的魚', glyph: '海', color: 'mint', reward: 260, target: 15, value: (s) => s.fish.length },
+  { id: 'furn_60', title: '佈置達人', desc: '場上擺放達 60 件模組', glyph: '佈', color: 'pink', reward: 180, target: 60, value: (s) => s.furniture.length },
+  { id: 'coins_1000', title: '水族富翁', desc: '持有金幣達到 1,000 幣', glyph: '幣', color: 'butter', reward: 200, target: 1000, value: (s) => s.player.coins },
+  { id: 'staff_1', title: '團隊啟航', desc: '用金幣請來 1 位館員', glyph: '員', color: 'peach', reward: 150, target: 1, value: (s) => (s.staffUnlocked ?? []).length },
+  { id: 'checkin_3', title: '忠實館長', desc: '累積每日簽到 3 天', glyph: '簽', color: 'lilac', reward: 180, target: 3, value: (s) => s.dailyCheckIn?.streak ?? 0 },
 ]
 
-export function claimAchievement(save: SaveData, id: string): { save: SaveData; reward: number } {
-  const def = ACHIEVEMENTS.find((a) => a.id === id)
-  if (!def) throw new EconomyError('not-found')
-  const claimed = save.achievementsClaimed ?? []
-  if (claimed.includes(id)) throw new EconomyError('blocked')
-  if (def.value(save) < def.target) throw new EconomyError('blocked')
+/** Give out every badge the save now meets and has not had yet, with its coins. Returns the same save when there is none. */
+export function awardAchievements(save: SaveData): { save: SaveData; awarded: AchievementDef[] } {
+  const had = new Set(save.achievementsClaimed ?? [])
+  const awarded = ACHIEVEMENTS.filter((a) => !had.has(a.id) && a.value(save) >= a.target)
+  if (!awarded.length) return { save, awarded }
+  const coins = awarded.reduce((sum, a) => sum + a.reward, 0)
   return {
     save: {
       ...save,
-      player: { ...save.player, coins: save.player.coins + def.reward },
-      achievementsClaimed: [...claimed, id],
+      player: { ...save.player, coins: save.player.coins + coins },
+      achievementsClaimed: [...had, ...awarded.map((a) => a.id)],
     },
-    reward: def.reward,
+    awarded,
   }
 }
 

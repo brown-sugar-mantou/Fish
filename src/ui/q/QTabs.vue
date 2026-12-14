@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="T extends string">
 /** One row of capsule tabs (never a second row: keep it to one level). */
-defineProps<{ tabs: ReadonlyArray<readonly [T, string]>; modelValue: T; label?: string }>()
+/** dots: tabs that have something waiting get a small pink dot (true) or a count (number). */
+defineProps<{ tabs: ReadonlyArray<readonly [T, string]>; modelValue: T; label?: string; dots?: Partial<Record<T, boolean | number>> }>()
 defineEmits<{ 'update:modelValue': [id: T] }>()
 </script>
 
@@ -16,6 +17,7 @@ defineEmits<{ 'update:modelValue': [id: T] }>()
       @click="$emit('update:modelValue', id)"
     >
       {{ text }}
+      <span v-if="dots?.[id]" class="q-tab-dot" aria-label="有可領的">{{ typeof dots[id] === 'number' ? dots[id] : '' }}</span>
     </button>
   </nav>
 </template>
@@ -26,7 +28,29 @@ defineEmits<{ 'update:modelValue': [id: T] }>()
   flex-wrap: wrap;
   gap: 0.4rem;
 }
+.q-tab-dot {
+  display: inline-grid;
+  place-items: center;
+  min-width: 0.6rem;
+  height: 0.6rem;
+  margin-left: 0.3rem;
+  padding: 0;
+  border: 2px solid var(--q-line);
+  border-radius: 999px;
+  background: #ff6f8e;
+  color: #fff;
+  font-size: 0.66rem;
+  line-height: 1;
+  vertical-align: 0.1em;
+}
+.q-tab-dot:not(:empty) {
+  height: 1.1rem;
+  min-width: 1.1rem;
+  padding: 0 0.2rem;
+  vertical-align: 0;
+}
 .q-tab {
+  position: relative;
   padding: 0.35rem 0.95rem;
   border: var(--q-stroke) solid var(--q-line);
   border-radius: 999px;

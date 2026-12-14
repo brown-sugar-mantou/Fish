@@ -140,7 +140,7 @@ export class BuildMode implements Builder {
             const stowed = stowFurniture(save, target.uid)
             return placeFurniture(stowed, itemId, swapSpot, newFishId(Date.now()), swapCheck)
           })
-          this.ctx.say(`已將「${oldName}」收回背包，並原位替換為「${newDef.name}」`)
+          this.ctx.say(`已將「${oldName}」收回庫存，並原位替換為「${newDef.name}」`)
           this.shown = ''
           this.ctx.changed()
           if ((this.ctx.game.save.furnitureStock[itemId] ?? 0) < 1) this.ctx.ended()
@@ -213,7 +213,7 @@ export class BuildMode implements Builder {
     if (hoveredDef) {
       return {
         cursor: 'grab',
-        tooltip: { name: hoveredDef.name, sub: '按住左鍵拖拉移動・滾輪／R 360° 轉向・右鍵收回背包' },
+        tooltip: { name: hoveredDef.name, sub: '按住左鍵拖拉移動・滾輪／R 360° 轉向・右鍵收回庫存' },
       }
     }
     return { cursor: 'default', tooltip: null }

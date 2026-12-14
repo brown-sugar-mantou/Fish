@@ -61,7 +61,7 @@ export const KEY_HELP: readonly { group: string; rows: readonly (readonly [strin
     rows: [
       ['1 ／ 2', '2D 魚缸 ／ 3D 水族館'],
       ['B', '佈置（在 3D 水族館）'],
-      ['O', '任務（委託）'],
+      ['O', '任務本'],
       ['M', '圖鑑'],
       ['K', '存檔'],
       ['?', '這份說明'],

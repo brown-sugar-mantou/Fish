@@ -1,19 +1,24 @@
 <script setup lang="ts">
 import type { Goal, GoalProgress } from '../game/goals'
+import QButton from './q/QButton.vue'
 
+/** The current main-line goal, as a small candy strip above the bottom of the screen. Tap the text to open the 任務本. */
 defineProps<{ goal: Goal; progress: GoalProgress }>()
-defineEmits<{ claim: [] }>()
+defineEmits<{ claim: []; open: [] }>()
 </script>
 
 <template>
-  <section class="goal" :class="{ done: progress.done }" aria-label="目前目標">
-    <div class="text">
-      <strong>🎯 {{ goal.text }}</strong>
-      <span class="count">{{ progress.have }} / {{ progress.need }}</span>
-      <small v-if="!progress.done">{{ goal.hint }}</small>
-    </div>
-    <button v-if="progress.done" type="button" @click="$emit('claim')">領取 🪙{{ goal.reward }}</button>
-    <span v-else class="reward">獎勵 🪙{{ goal.reward }}</span>
+  <section class="goal q-card" :class="{ done: progress.done }" aria-label="目前目標">
+    <button type="button" class="text" title="打開任務本" @click="$emit('open')">
+      <span class="flag" aria-hidden="true">★</span>
+      <span class="main">
+        <strong>{{ goal.text }}</strong>
+        <small v-if="!progress.done">{{ goal.hint }}</small>
+      </span>
+      <span class="count">{{ progress.have }}/{{ progress.need }}</span>
+    </button>
+    <QButton v-if="progress.done" color="mint" class="claim" @click="$emit('claim')">領 🪙{{ goal.reward }}</QButton>
+    <span v-else class="q-coin">🪙 {{ goal.reward }}</span>
   </section>
 </template>
 
@@ -24,52 +29,60 @@ defineEmits<{ claim: [] }>()
   max-width: min(94vw, 560px);
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  padding: 0.32rem 0.9rem;
-  background: rgba(255, 249, 230, 0.95);
-  border: 1.5px solid rgba(217, 166, 115, 0.45);
+  gap: 0.55rem;
+  padding: 0.3rem 0.45rem 0.3rem 0.35rem;
   border-radius: 999px;
-  box-shadow: 0 4px 14px rgba(24, 52, 78, 0.12);
   font-size: 0.86rem;
 }
 .goal.done {
-  background: rgba(228, 247, 225, 0.92);
-  border-color: #7cc476;
+  background: #effbf3;
 }
 .text {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.1rem 0.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.count {
-  color: #8a6d00;
-  font-variant-numeric: tabular-nums;
+.flag {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 2px solid var(--q-line);
+  border-radius: 50%;
+  background: var(--q-butter);
+  color: #c9790b;
+  font-size: 1rem;
 }
-.text small {
-  flex-basis: 100%;
-  color: #7a6a3a;
-  font-size: 0.78rem;
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.main small {
+  color: var(--q-ink-soft);
+  font-size: 0.76rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.reward {
-  white-space: nowrap;
-  color: #8a6d00;
-  font-size: 0.8rem;
+.count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #8a5a00;
 }
-button {
-  border: 0;
-  border-radius: 999px;
-  padding: 0.35rem 0.9rem;
-  background: var(--accent);
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
+.claim {
+  min-height: 2.1rem;
+  padding: 0.15rem 0.85rem;
 }
 </style>

@@ -14,9 +14,8 @@ import { ZONES, type Zone } from './data/types'
 import { careCount } from './sim/fish'
 import ShopSheet from './ui/ShopSheet.vue'
 import { isMuted, playClick, playCoin, toggleMute } from './audio/sfx'
-import { canClaimDaily } from './game/extras'
+import { awardAchievements, canClaimDaily } from './game/extras'
 const CharacterCreator3D = defineAsyncComponent(() => import('./ui/CharacterCreator3D.vue'))
-const HubSheet = defineAsyncComponent(() => import('./ui/HubSheet.vue'))
 const InteractiveMachineModal = defineAsyncComponent(() => import('./ui/InteractiveMachineModal.vue'))
 import type { MachineKind } from './scenes/minigames/interactiveResults'
 import { getAquariumClock, type TimeOverride } from './game/clock'
@@ -27,9 +26,11 @@ import { shortcutFor } from './ui/shortcuts'
 import BuildBar from './ui/BuildBar.vue'
 import type { Ground } from './scenes/shop3d/plaza'
 import { charmOf, migrateWorldFurniture, sellFurniture } from './game/furniture'
-import MemorialSheet from './ui/MemorialSheet.vue'
+import BookSheet from './ui/BookSheet.vue'
+import { CHARM_CAP } from './data/furniture'
 import GoalBar from './ui/GoalBar.vue'
-import OrdersSheet from './ui/OrdersSheet.vue'
+import QuestBook, { type QuestTab } from './ui/QuestBook.vue'
+import QHearts from './ui/q/QHearts.vue'
 import { ORDERS, orderStatus, starsFor } from './game/orders'
 import { claimGoal, currentGoal } from './game/goals'
 import { describeEconomyError } from './game/shopActions'
@@ -38,7 +39,6 @@ import { PEARL } from './data/items'
 import type { ToolState } from './scenes/tank2d/interact'
 import { downloadBlob } from './scenes/tank2d/photo'
 import TutorialOverlay from './ui/TutorialOverlay.vue'
-import InventorySheet from './ui/InventorySheet.vue'
 import CuteIcon from './ui/CuteIcon.vue'
 import QBadge from './ui/q/QBadge.vue'
 import { TUTORIAL_STEPS, activeTutorialStep, advanceTutorial, prepareTutorialStep } from './game/tutorial'
@@ -76,8 +76,6 @@ const active = ref<SceneId>('aquarium3d')
 const name = ref(props.game.save.player.name)
 const coins = ref(props.game.save.player.coins)
 const showBackup = ref(false)
-const showInventory = ref(false)
-const showHub = ref(false)
 const photoMode = ref(false)
 const dailyReady = ref(canClaimDaily(props.game.save))
 const showStats = ref(false)
@@ -148,6 +146,7 @@ const zone = ref<Zone>('freshwater')
 const showShop = ref(false)
 const showMemorial = ref(false)
 const showOrders = ref(false)
+const questTab = ref<QuestTab | undefined>(undefined)
 const showHelp = ref(false)
 const stars = ref(starsFor(props.game.save.reputation))
 const orderReady = ref(0)
@@ -177,10 +176,8 @@ let timer = 0
 
 function closeAllModals(): void {
   showShop.value = false
-  showInventory.value = false
   showOrders.value = false
   showMemorial.value = false
-  showHub.value = false
   if (props.game.save.player.avatar !== null) showCharacter.value = false // the first-run pick cannot be skipped
   showBackup.value = false
   showHelp.value = false
@@ -219,7 +216,6 @@ function onShopAction(action: HotspotAction): void {
 /** Enter build mode with a piece from the stock (null: tidy what is placed), going to the 3D hall first. */
 function startBuild(itemId: string | null): void {
   showShop.value = false
-  showInventory.value = false
   if (active.value !== 'aquarium3d' || manager?.active() !== 'aquarium3d') show('aquarium3d')
   const scene = manager?.scene()
   if (itemId === null) scene?.setOrganizeMode?.()
@@ -259,6 +255,22 @@ function pickBuildZone(z: Zone): void {
   manager?.scene()?.setBuildZone?.(z)
 }
 
+/** Sell one piece from the 佈置 stock; if that was the last one in hand, go back to tidying. */
+function sellFromBuild(itemId: string): void {
+  sellStockItem(itemId)
+  if ((props.game.save.furnitureStock[itemId] ?? 0) === 0 && build.value?.itemId === itemId) startBuild(null)
+}
+
+function openShopFromBuild(): void {
+  endBuild()
+  showShop.value = true
+}
+
+function openQuests(tab?: QuestTab): void {
+  questTab.value = tab
+  showOrders.value = true
+}
+
 function endBuild(): void {
   manager?.scene()?.setBuildMode?.(null)
   manager?.scene()?.setTileMode?.(null)
@@ -275,6 +287,13 @@ let lastInvSig = ''
 let lastStockSig = ''
 
 function refresh(): void {
+  // Badges are given out by themselves as soon as the hall meets them (simplification #5: no claiming).
+  // Not during the tutorial, so its coin steps stay clean; the first badges pop right after it.
+  const badges = activeTutorialStep(props.game.save) ? null : awardAchievements(props.game.save)
+  if (badges?.awarded.length) {
+    props.game.apply(() => badges.save)
+    for (const a of badges.awarded) say(`拿到徽章「${a.title}」！+${a.reward} 金幣（在圖鑑裡）`)
+  }
   const prevCoins = coins.value
   name.value = props.game.save.player.name
   coins.value = props.game.save.player.coins
@@ -455,7 +474,7 @@ function onShortcut(ev: KeyboardEvent): void {
     else if (showCharacter.value && props.game.save.player.avatar !== null) showCharacter.value = false // the first-run pick cannot be skipped
   } else if (action === 'tank2d' || action === 'aquarium3d') show(action)
   else if (action === 'build') startBuild(null)
-  else if (action === 'orders') showOrders.value = true
+  else if (action === 'orders') openQuests()
   else if (action === 'memorial') showMemorial.value = true
   else if (action === 'backup') openBackup()
   else showHelp.value = !showHelp.value
@@ -536,8 +555,6 @@ const anyFullscreenModal = computed(
     !!activeMachine.value ||
     showCharacter.value ||
     showShop.value ||
-    showInventory.value ||
-    showHub.value ||
     showOrders.value ||
     showMemorial.value ||
     showBackup.value,
@@ -615,10 +632,10 @@ onBeforeUnmount(() => {
               </div>
             </div>
             <div v-if="showStats" class="char-popover q-card q-pop-in" role="region" aria-label="館長資訊">
-              <div>✨ 魅力值：<strong>{{ charm }}</strong></div>
+              <div>魅力：<QHearts :value="charm" :max="CHARM_CAP" :size="16" /></div>
               <div>🐠 魚隻數：<strong>{{ fishCount }}</strong> 條</div>
               <div>🏛 場上模組：<strong>{{ placedCount }}</strong> 件</div>
-              <div>🎒 背包庫存：<strong>{{ stockTotal }}</strong> 件</div>
+              <div>🎒 佈置庫存：<strong>{{ stockTotal }}</strong> 件</div>
             </div>
           </div>
           <div class="clock-pill q-card" :title="`${clockInfo.dateText} · ${clockInfo.countdownText}`">
@@ -638,9 +655,9 @@ onBeforeUnmount(() => {
             <CuteIcon name="build" :size="30" /><span class="h-txt">佈置</span>
             <QBadge :value="stockTotal" />
           </button>
-          <button type="button" class="q-btn is-mint hud-btn" title="任務 (快捷鍵 O)" :disabled="tutLocked('other')" @click="showOrders = true">
+          <button type="button" class="q-btn is-mint hud-btn" title="任務 (快捷鍵 O)" :disabled="tutLocked('other')" @click="openQuests()">
             <CuteIcon name="orders" :size="30" /><span class="h-txt">任務</span>
-            <QBadge :value="orderReady + (dailyReady ? 1 : 0)" />
+            <QBadge :value="orderReady + (dailyReady ? 1 : 0) + (goal?.progress.done ? 1 : 0)" />
           </button>
           <button type="button" class="q-btn is-aqua hud-btn" title="圖鑑 (快捷鍵 M)" :disabled="tutLocked('other')" @click="showMemorial = true">
             <CuteIcon name="book" :size="30" /><span class="h-txt">圖鑑</span>
@@ -650,10 +667,6 @@ onBeforeUnmount(() => {
               <CuteIcon name="menu" :size="30" /><span class="h-txt">選單</span>
             </button>
             <div v-if="showMenu" class="hud-menu q-card q-pop-in" role="menu" aria-label="選單">
-              <button type="button" class="menu-item" role="menuitem" @click="menuDo(() => (showInventory = true))"><CuteIcon name="bag" :size="26" />背包</button>
-              <button type="button" class="menu-item" role="menuitem" @click="menuDo(() => (showHub = true))">
-                <CuteIcon name="hub" :size="26" />館務<span v-if="dailyReady" class="menu-dot"></span>
-              </button>
               <button v-if="active === 'aquarium3d'" type="button" class="menu-item" role="menuitem" @click="menuDo(() => (photoMode = true))"><CuteIcon name="photo" :size="26" />拍照</button>
               <button type="button" class="menu-item" role="menuitem" @click="menuDo(openBackup)"><CuteIcon name="save" :size="26" />存檔</button>
               <button type="button" class="menu-item" role="menuitem" @click="onToggleMute"><CuteIcon :name="muted ? 'soundOff' : 'soundOn'" :size="26" />{{ muted ? '音效：關' : '音效：開' }}</button>
@@ -680,7 +693,7 @@ onBeforeUnmount(() => {
         {{ nearMachine.icon }} 開始玩「{{ nearMachine.label }}」（投幣 {{ nearMachine.cost }} 幣 · 點擊或按 E）
       </button>
       <div v-if="goal && !tutStep" class="goal-wrap">
-        <GoalBar :goal="goal.goal" :progress="goal.progress" @claim="claim(goal.goal.id)" />
+        <GoalBar :goal="goal.goal" :progress="goal.progress" @claim="claim(goal.goal.id)" @open="openQuests('main')" />
       </div>
 
       <nav v-if="active === 'tank2d'" class="zones" aria-label="魚缸">
@@ -711,8 +724,6 @@ onBeforeUnmount(() => {
       </button>
     </div>
     <TutorialOverlay v-if="tutStep && !showCharacter" :step="tutStep" :phase="tutPhase" :total="TUTORIAL_STEPS.length" @start="startTutorialStep" @claim="claimTutorialStep" />
-    <InventorySheet v-if="showInventory" :stock="stock" :charm="charm" :placed="placedCount" @build="startBuild" @sell="sellStockItem" @close="showInventory = false" />
-    <HubSheet v-if="showHub" :game="game" @changed="refresh" @say="say" @close="showHub = false" />
     <InteractiveMachineModal v-if="activeMachine" :game="game" :initial-kind="activeMachine" @updated="refresh" @say="say" @close="activeMachine = null" />
     <div v-if="photoMode" class="photo-bar">
       <button type="button" class="q-btn is-aqua photo-snap" @click="snap3DPostcard">📸 拍下明信片 PNG</button>
@@ -730,11 +741,11 @@ onBeforeUnmount(() => {
       <span>{{ hoverInfo.sub }}</span>
     </div>
     <CharacterCreator3D v-if="showCharacter" :game="game" @done="showCharacter = false; refresh(); manager?.scene()?.reloadKeeper3D?.()" @close="showCharacter = false" />
-    <OrdersSheet v-if="showOrders" :game="game" @close="showOrders = false" @changed="refresh" />
+    <QuestBook v-if="showOrders" :game="game" :initial-tab="questTab" @close="showOrders = false" @changed="refresh" />
     <ShortcutsSheet v-if="showHelp" @close="showHelp = false" />
-    <MemorialSheet v-if="showMemorial" :game="game" @close="showMemorial = false" />
+    <BookSheet v-if="showMemorial" :game="game" @close="showMemorial = false" />
     <ShopSheet v-if="showShop" :game="game" @close="showShop = false" @changed="refresh" @build="startBuild" @visit-tank="(z) => { pickZone(z); show('tank2d') }" />
-    <BuildBar v-if="build" :item-id="build.itemId" :tile="build.tile" :zone="buildZone" :stock="stock" :charm="charm" :placed="placedCount" @pick="startBuild" @organize="startBuild(null)" @rotate="rotateBuildTouch" @tile="startTile" @zone="pickBuildZone" @done="endBuild" />
+    <BuildBar v-if="build" :item-id="build.itemId" :tile="build.tile" :zone="buildZone" :stock="stock" :charm="charm" :placed="placedCount" @pick="startBuild" @organize="startBuild(null)" @rotate="rotateBuildTouch" @tile="startTile" @zone="pickBuildZone" @sell="sellFromBuild" @shop="openShopFromBuild" @done="endBuild" />
     <section v-if="showBackup" class="sheet" role="dialog" aria-label="存檔備份">
       <div class="sheet-body">
         <h2>存檔備份</h2>
@@ -1068,13 +1079,6 @@ textarea {
   width: 26px;
   text-align: center;
   font-size: 1.2rem;
-}
-.menu-dot {
-  width: 0.55rem;
-  height: 0.55rem;
-  margin-left: auto;
-  border-radius: 50%;
-  background: #ff6f8e;
 }
 .warn {
   pointer-events: auto;

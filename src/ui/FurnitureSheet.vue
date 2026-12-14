@@ -2,14 +2,15 @@
 import { computed, ref } from 'vue'
 import { CHARM_CAP, FURNITURE, FURNITURE_CATEGORIES, MAX_FURNITURE, type FurnitureCategory, type FurnitureDef } from '../data/furniture'
 import ModelThumb from './ModelThumb.vue'
+import QButton from './q/QButton.vue'
+import QHearts from './q/QHearts.vue'
 
 const props = defineProps<{ stock: Record<string, number>; charm: number; placed: number }>()
 const emit = defineEmits<{ buy: [id: string]; build: [id: string] }>()
 
 const ICONS: Record<FurnitureCategory, string> = { 可愛Q版: '🍮', 互動設施: '🕹️', 庭園: '🌳', 室內: '🛋️', 展示: '🏺', 地面: '🪑', 牆面: '🖼️', 展示缸: '🐠' }
-const category = ref<FurnitureCategory>('互動設施')
+const category = ref<FurnitureCategory>('可愛Q版')
 const items = computed(() => FURNITURE.filter((f) => f.category === category.value))
-const charmShown = computed(() => Math.min(CHARM_CAP, props.charm))
 
 function featureTag(f: FurnitureDef): string {
   if (f.id === 'interactive_claw_machine') return '🕹️ 點擊遊玩 3D 夾娃娃機'
@@ -28,24 +29,25 @@ function featureTag(f: FurnitureDef): string {
 <template>
   <div class="furniture">
     <p class="sum" role="status">
-      魅力 {{ charmShown }}/{{ CHARM_CAP }}　家具 {{ placed }}/{{ MAX_FURNITURE }}
-      <small>（魅力越高，訪客越多、小費越快、商店賣得越多）</small>
+      <span>魅力 <QHearts :value="charm" :max="CHARM_CAP" /></span>
+      <span>家具 {{ placed }}/{{ MAX_FURNITURE }}</span>
+      <small>擺越多可愛家具，愛心越滿，訪客越多</small>
     </p>
-    <nav class="cats">
-      <button v-for="c in FURNITURE_CATEGORIES" :key="c" type="button" :class="{ on: category === c }" :aria-pressed="category === c" @click="category = c">
+    <nav class="q-chips" aria-label="家具種類">
+      <button v-for="c in FURNITURE_CATEGORIES" :key="c" type="button" class="q-chip" :class="{ on: category === c }" :aria-pressed="category === c" @click="category = c">
         {{ ICONS[c] }} {{ c }}
       </button>
     </nav>
-    <div class="cards">
-      <article v-for="f in items" :key="f.id" class="card">
+    <div class="q-grid">
+      <article v-for="f in items" :key="f.id" class="q-item">
+        <span v-if="(stock[f.id] ?? 0) > 0" class="have">×{{ stock[f.id] }}</span>
         <ModelThumb :item-id="f.id" :fallback="ICONS[f.category]" :size="74" />
         <strong>{{ f.name }}</strong>
-        <small v-if="f.charm > 0">{{ '✨'.repeat(f.charm) }}</small>
-        <small v-else>裝飾</small>
         <small class="feat">{{ featureTag(f) }}</small>
-        <small>持有 {{ stock[f.id] ?? 0 }}</small>
-        <button type="button" @click="emit('buy', f.id)">{{ f.price }} 幣</button>
-        <button v-if="(stock[f.id] ?? 0) > 0" type="button" class="go" @click="emit('build', f.id)">立即擺放</button>
+        <div class="acts">
+          <QButton color="butter" @click="emit('buy', f.id)">🪙 {{ f.price }}</QButton>
+          <QButton v-if="(stock[f.id] ?? 0) > 0" color="pink" @click="emit('build', f.id)">擺放</QButton>
+        </div>
       </article>
     </div>
   </div>
@@ -56,63 +58,34 @@ function featureTag(f: FurnitureDef): string {
   grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.5rem;
 }
 .sum {
   margin: 0;
-  font-size: 0.95rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 1rem;
+  font-weight: 700;
 }
 .sum small {
-  opacity: 0.65;
+  color: var(--q-ink-soft);
+  font-weight: 400;
 }
-.cats {
-  display: flex;
-  gap: 0.4rem;
-}
-.cats button {
-  flex: 1;
-}
-button {
-  border: 1px solid var(--water-deep);
-  background: var(--paper);
-  color: var(--ink);
+.have {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.35rem;
+  padding: 0 0.4rem;
+  border: 2px solid var(--q-line);
   border-radius: 999px;
-  padding: 0.3rem 0.8rem;
-  font: inherit;
-  cursor: pointer;
+  background: var(--q-pink);
+  font-size: 0.72rem;
+  font-weight: 700;
 }
-.cats button.on {
-  background: var(--water-deep);
-  border-color: var(--water-deep);
-  color: #fff;
-}
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
-  gap: 0.5rem;
-}
-.card {
+.acts {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
-  padding: 0.4rem;
-  background: var(--paper);
-  border: 1px solid var(--water-deep);
-  border-radius: 12px;
-  font-size: 0.85rem;
-  text-align: center;
-}
-.icon {
-  font-size: 2.2rem;
-  line-height: 3rem;
-}
-.card small {
-  opacity: 0.7;
-}
-.go {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+  gap: 0.3rem;
+  margin-top: auto;
 }
 </style>

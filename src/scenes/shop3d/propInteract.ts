@@ -144,7 +144,7 @@ export function runPropInteraction(
     case 'plush_arcade': {
       const drop = pick(PLUSH_DROPS)
       return {
-        message: `🧸 夾娃娃大成功！獲得 3D「${drop.name}」（已放入家具背包）`,
+        message: `🧸 夾娃娃大成功！獲得 3D「${drop.name}」（已放入佈置庫存）`,
         coins: 6,
         grantItemId: drop.id,
         grantLabel: drop.name,
@@ -153,7 +153,7 @@ export function runPropInteraction(
     case 'medallion': {
       const drop = pick(MEDALLION_DROPS)
       return {
-        message: `🪙 咔鏘！壓製出一枚金閃閃的「${drop.name}」（已放入家具背包）`,
+        message: `🪙 咔鏘！壓製出一枚金閃閃的「${drop.name}」（已放入佈置庫存）`,
         coins: 8,
         grantItemId: drop.id,
         grantLabel: drop.name,

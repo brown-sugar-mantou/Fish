@@ -14,28 +14,27 @@ import { starsFor } from '../game/orders'
 import { describeEconomyError, newFishId } from '../game/shopActions'
 import { ZONE_LABELS } from '../scenes/tank2d/layout'
 import type { SaveData } from '../storage/types'
+import { STAFF_CATALOG, unlockStaff } from '../game/extras'
 import FurnitureSheet from './FurnitureSheet.vue'
+import QButton from './q/QButton.vue'
+import QPanel from './q/QPanel.vue'
+import QTabs from './q/QTabs.vue'
 
-const props = defineProps<{ game: Game }>()
+const props = defineProps<{ game: Game; initialTab?: 'fish' | 'supplies' | 'furniture' | 'expand' | 'sell' }>()
 const emit = defineEmits<{ close: []; changed: []; build: [itemId: string]; visitTank: [zone: Zone] }>()
 
-type Tab = 'fish' | 'food' | 'decor' | 'furniture' | 'expand' | 'sell'
-type Group = 'aquarium' | 'building' | 'trade'
-const GROUPS: Array<{ id: Group; label: string; tabs: Array<[Tab, string]> }> = [
-  { id: 'aquarium', label: '水族進貨', tabs: [['fish', '魚'], ['food', '補給'], ['decor', '裝飾']] },
-  { id: 'building', label: '場館建設', tabs: [['furniture', '家具'], ['expand', '擴建']] },
-  { id: 'trade', label: '收購', tabs: [['sell', '賣出']] },
+/** One row of tabs (simplification #4). Zones and furniture kinds are filter chips inside a tab, never a second tab row. */
+type Tab = 'fish' | 'supplies' | 'furniture' | 'expand' | 'sell'
+const TABS: ReadonlyArray<readonly [Tab, string]> = [
+  ['fish', '魚'],
+  ['supplies', '魚缸用品'],
+  ['furniture', '家具'],
+  ['expand', '擴建'],
+  ['sell', '賣出'],
 ]
 const STAGE_LABELS = { egg: '魚卵', fry: '幼魚', juvenile: '成長期', adult: '成魚' } as const
 
-const group = ref<Group>('aquarium')
-const tab = ref<Tab>('fish')
-const groupTabs = computed(() => GROUPS.find((g) => g.id === group.value)?.tabs ?? GROUPS[0].tabs)
-function pickGroup(g: Group): void {
-  group.value = g
-  const first = GROUPS.find((x) => x.id === g)?.tabs[0]?.[0]
-  if (first) tab.value = first
-}
+const tab = ref<Tab>(props.initialTab ?? 'fish')
 const zone = ref<Zone>('freshwater')
 const message = ref('')
 const version = ref(0) // the game's save is not reactive, so bump this after every change
@@ -58,10 +57,8 @@ const marketOpen = computed(() => (version.value, props.game.save.market))
 const tunnel = computed(() => (version.value, props.game.save.tunnel))
 const owned = (id: string) => (version.value, props.game.save.inventory[id] ?? 0)
 
-const bg = {
-  '--shop-land': `url(${assetUrl('shop_bg_landscape.webp')})`,
-  '--shop-port': `url(${assetUrl('shop_bg_portrait.webp')})`,
-}
+const staffOwned = computed(() => (version.value, new Set(props.game.save.staffUnlocked ?? [])))
+const showZones = computed(() => tab.value === 'fish' || tab.value === 'supplies' || (tab.value === 'expand' && !tunnel.value))
 
 function run(action: (save: SaveData) => SaveData, ok: string): void {
   try {
@@ -80,217 +77,191 @@ const buyFurn = (id: string) => run((save) => buyFurniture(save, id), `買了 ${
 const buySpecies = (s: Species) => run((save) => buyFish(save, s.id, newFishId(Date.now())), `買了 ${s.zh}！`)
 const buyThing = (id: string, zh: string) => run((save) => buyItem(save, id), `買了 ${zh}`)
 const sellOnePearl = () => run((save) => sellPearl(save), `賣出${PEARL.zh}，得到 ${PEARL.price} 幣`)
+const hireStaff = (id: string, name: string) => run((save) => unlockStaff(save, id), `${name} 加入了！會在館裡巡視幫忙`)
 const sell = (id: string, zh: string, price: number) => run((save) => sellFish(save, id), `賣出 ${zh}，得到 ${price} 幣`)
 </script>
 
 <template>
-  <section class="shop" role="dialog" aria-label="進貨商店" :style="bg">
-    <div class="panel">
-      <header class="top">
-        <div class="sign" :style="{ backgroundImage: `url(${assetUrl('shop_sign.webp')})` }"><span>進貨商店</span></div>
+  <QPanel title="商店" width="48rem" @close="emit('close')">
+    <div class="shop" aria-label="進貨商店">
+      <div class="shop-top">
+        <QTabs v-model="tab" :tabs="TABS" label="商店分類" />
         <span class="purse" aria-label="金幣"><img :src="assetUrl('icon_coin.webp')" alt="" /> {{ coins }}</span>
-        <button type="button" class="close" @click="emit('close')">關閉</button>
-      </header>
-      <nav class="tabs" aria-label="商店分類">
-        <button v-for="g in GROUPS" :key="g.id" type="button" :class="{ on: group === g.id }" :aria-pressed="group === g.id" @click="pickGroup(g.id)">{{ g.label }}</button>
+      </div>
+      <nav v-if="showZones" class="q-chips" aria-label="缸區">
+        <button v-for="z in ZONES" :key="z" type="button" class="q-chip" :class="{ on: zone === z }" :aria-pressed="zone === z" @click="zone = z">{{ ZONE_LABELS[z] }}</button>
       </nav>
-      <nav class="tabs sub" aria-label="細項分類">
-        <button v-for="[id, label] in groupTabs" :key="id" type="button" :class="{ on: tab === id }" :aria-pressed="tab === id" @click="tab = id">{{ label }}</button>
-      </nav>
-      <nav v-if="tab === 'fish' || tab === 'decor' || (tab === 'expand' && !tunnel)" class="tabs sub">
-        <button v-for="z in ZONES" :key="z" type="button" :class="{ on: zone === z }" :aria-pressed="zone === z" @click="zone = z">{{ ZONE_LABELS[z] }}</button>
-      </nav>
-      <p class="msg" role="status">
+      <p class="q-note msg" role="status">
         <span>{{ message }}</span>
-        <button v-if="message && (tab === 'fish' || tab === 'food' || tab === 'decor')" type="button" class="go-tank" @click="emit('visitTank', zone)">
-          🐠 前往{{ ZONE_LABELS[zone] }}使用
-        </button>
+        <QButton v-if="message && (tab === 'fish' || tab === 'supplies')" color="aqua" class="go-tank" @click="emit('visitTank', zone)">前往{{ ZONE_LABELS[zone] }}使用</QButton>
       </p>
-      <div class="grid">
+
+      <div class="q-grid grid">
         <template v-if="tab === 'fish'">
-          <article v-for="s in forSale" :key="s.id" class="card">
+          <article v-for="s in forSale" :key="s.id" class="q-item">
             <img :src="assetUrl(`fish/${s.file}`)" :alt="s.zh" loading="lazy" />
             <strong>{{ s.zh }}</strong>
-            <button type="button" @click="buySpecies(s)">{{ fishPrice(s) }} 幣</button>
+            <QButton color="butter" @click="buySpecies(s)">🪙 {{ fishPrice(s) }}</QButton>
           </article>
         </template>
-        <template v-else-if="tab === 'food'">
-          <article v-for="g in GADGETS" :key="g.id" class="card">
+
+        <template v-else-if="tab === 'supplies'">
+          <h3 class="sec">自動道具</h3>
+          <article v-for="g in GADGETS" :key="g.id" class="q-item">
             <img :src="assetUrl(g.icon)" :alt="g.zh" />
             <strong>{{ g.zh }}</strong>
             <small>{{ g.about }}</small>
-            <button type="button" :disabled="owned(g.id) > 0" @click="buyThing(g.id, g.zh)">{{ owned(g.id) > 0 ? '已擁有' : `${g.price} 幣` }}</button>
+            <QButton color="butter" :disabled="owned(g.id) > 0" @click="buyThing(g.id, g.zh)">{{ owned(g.id) > 0 ? '已擁有' : `🪙 ${g.price}` }}</QButton>
           </article>
-          <article v-for="f in FOODS" :key="f.id" class="card">
+          <h3 class="sec">飼料</h3>
+          <article v-for="f in FOODS" :key="f.id" class="q-item">
             <img :src="assetUrl(f.icon)" :alt="f.zh" />
             <strong>{{ f.zh }}</strong>
             <small>{{ foodAbout(f) }}（持有 {{ owned(f.id) }}）</small>
             <small v-if="f.pearlPrice">你有 {{ owned(PEARL.id) }} 顆珍珠</small>
-            <button type="button" @click="buyThing(f.id, f.zh)">{{ priceLabel(f) }}</button>
+            <QButton color="butter" @click="buyThing(f.id, f.zh)">{{ priceLabel(f) }}</QButton>
           </article>
-        </template>
-        <template v-else-if="tab === 'decor'">
-          <article v-for="d in decorHere" :key="d.id" class="card">
+          <h3 class="sec">{{ ZONE_LABELS[zone] }}的裝飾</h3>
+          <article v-for="d in decorHere" :key="d.id" class="q-item">
             <img :src="assetUrl(d.file)" :alt="d.zh" loading="lazy" />
             <strong>{{ d.zh }}</strong>
             <small>持有 {{ owned(d.id) }}</small>
-            <button type="button" @click="buyThing(d.id, d.zh)">{{ d.price }} 幣</button>
+            <QButton color="butter" @click="buyThing(d.id, d.zh)">🪙 {{ d.price }}</QButton>
           </article>
         </template>
+
         <FurnitureSheet v-else-if="tab === 'furniture'" :stock="stock" :charm="charm" :placed="placedCount" @buy="buyFurn" @build="emit('build', $event)" />
+
         <template v-else-if="tab === 'expand'">
-          <article class="card wide">
-            <strong>🏖️ 海洋市集</strong>
+          <h3 class="sec">場地</h3>
+          <article class="q-item wide">
+            <strong>海洋市集</strong>
             <small>拆掉東邊的施工圍欄，開放海岸步道，擺上攤位和長椅，客人會更愛逛。</small>
             <small>需要口碑 ★{{ MARKET_UNLOCK.stars }}（現在 ★{{ stars }}）</small>
-            <button type="button" :disabled="marketOpen" @click="openMarket">{{ marketOpen ? '已開張' : `${MARKET_UNLOCK.price} 幣` }}</button>
+            <QButton color="butter" :disabled="marketOpen" @click="openMarket">{{ marketOpen ? '已開張' : `🪙 ${MARKET_UNLOCK.price}` }}</QButton>
           </article>
-          <article class="card wide">
-            <strong>🐠 海底隧道</strong>
-            <small>西邊的海底隧道開張後，可以多展出 {{ TUNNEL.capacity }} 條魚。上面先選好要展出哪一區的魚，只能買一次。</small>
+          <article class="q-item wide">
+            <strong>海底隧道</strong>
+            <small>西邊的海底隧道開張後，可以多展出 {{ TUNNEL.capacity }} 條魚。先用上面的小籤選好展出哪一區的魚，只能買一次。</small>
             <small v-if="tunnel">已開張，展出{{ ZONE_LABELS[tunnel] }}的魚</small>
             <small v-else>需要口碑 ★{{ TUNNEL.stars }}（現在 ★{{ stars }}），展出{{ ZONE_LABELS[zone] }}的魚</small>
-            <button type="button" :disabled="!!tunnel" @click="openTunnel">{{ tunnel ? '已開張' : `${TUNNEL.price} 幣` }}</button>
+            <QButton color="butter" :disabled="!!tunnel" @click="openTunnel">{{ tunnel ? '已開張' : `🪙 ${TUNNEL.price}` }}</QButton>
+          </article>
+          <h3 class="sec">館員</h3>
+          <article v-for="st in STAFF_CATALOG" :key="st.id" class="q-item wide">
+            <strong>{{ st.name }}<span class="tag">{{ st.role }}</span></strong>
+            <small>{{ st.desc }}</small>
+            <QButton color="peach" :disabled="staffOwned.has(st.id)" @click="hireStaff(st.id, st.name)">{{ staffOwned.has(st.id) ? '已加入' : `🪙 ${st.price} 聘請` }}</QButton>
           </article>
         </template>
+
         <template v-else>
-          <article class="card">
+          <h3 class="sec">珍珠</h3>
+          <article class="q-item">
             <img :src="assetUrl(PEARL.icon)" :alt="PEARL.zh" loading="lazy" />
             <strong>{{ PEARL.zh }}</strong>
             <small>持有 {{ owned(PEARL.id) }}</small>
-            <button type="button" :disabled="owned(PEARL.id) < 1" @click="sellOnePearl">賣 {{ PEARL.price }} 幣</button>
+            <QButton color="mint" :disabled="owned(PEARL.id) < 1" @click="sellOnePearl">賣 🪙{{ PEARL.price }}</QButton>
           </article>
-          <p v-if="!myFish.length" class="empty">魚缸裡沒有魚。</p>
-          <article v-for="m in myFish" :key="m.fish.id" class="card">
+          <h3 class="sec">我的魚</h3>
+          <p v-if="!myFish.length" class="q-sub empty">魚缸裡沒有魚。</p>
+          <article v-for="m in myFish" :key="m.fish.id" class="q-item">
             <img v-if="m.species" :src="assetUrl(`fish/${m.species.file}`)" :alt="m.label" loading="lazy" />
             <strong>{{ m.label }}</strong>
             <small>{{ STAGE_LABELS[m.fish.stage] }}</small>
-            <button type="button" @click="sell(m.fish.id, m.label, m.price)">賣 {{ m.price }} 幣</button>
+            <QButton color="mint" @click="sell(m.fish.id, m.label, m.price)">賣 🪙{{ m.price }}</QButton>
           </article>
+          <p class="q-sub empty">不要的家具：在「佈置」的庫存裡點一件，就可以賣掉。</p>
         </template>
       </div>
     </div>
-  </section>
+  </QPanel>
 </template>
 
 <style scoped>
 .shop {
-  position: fixed;
-  inset: 0;
-  /* Above the HUD (20) and bottom dock (12), below the tutorial banner (35). */
-  z-index: 32;
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-  background: var(--shop-land) center / cover, var(--water);
-}
-@media (orientation: portrait) {
-  .shop {
-    background: var(--shop-port) center / cover, var(--water);
-  }
-}
-.panel {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  width: min(100%, 44rem);
-  padding: 0.6rem;
-  box-sizing: border-box;
-  background: rgba(246, 251, 253, 0.88);
-  backdrop-filter: blur(2px);
+  gap: 0.5rem;
+  height: min(68vh, 40rem);
 }
-.top {
+.shop-top {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-}
-.sign {
-  width: 7rem;
-  height: 4.2rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: center / contain no-repeat;
-  color: #5a3a1a;
-  font-weight: bold;
-  font-size: 0.85rem;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
 }
 .purse {
-  margin-right: auto;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 1.1rem;
+  padding: 0.2rem 0.75rem 0.2rem 0.35rem;
+  border: 2px solid var(--q-line);
+  border-radius: 999px;
+  background: var(--q-butter);
+  font-weight: 700;
+  font-size: 1.05rem;
 }
 .purse img {
-  width: 1.6rem;
-  height: 1.6rem;
-}
-button {
-  border: 1px solid var(--water-deep);
-  background: var(--paper);
-  color: var(--ink);
-  border-radius: 999px;
-  padding: 0.3rem 0.8rem;
-  font: inherit;
-  cursor: pointer;
-}
-.tabs {
-  display: flex;
-  gap: 0.4rem;
-}
-.tabs button {
-  flex: 1;
-}
-.tabs button.on {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-.tabs.sub button.on {
-  background: var(--water-deep);
-  border-color: var(--water-deep);
+  width: 1.5rem;
+  height: 1.5rem;
 }
 .msg {
-  margin: 0;
-  min-height: 1.3em;
-  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.go-tank {
+  min-height: 2rem;
+  padding: 0.15rem 0.8rem;
+  font-size: 0.82rem;
 }
 .grid {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
-  gap: 0.5rem;
-  align-content: start;
+  padding: 0.15rem 0.2rem 0.4rem;
 }
-.card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
-  padding: 0.4rem;
-  background: var(--paper);
-  border: 1px solid var(--water-deep);
-  border-radius: 12px;
-  font-size: 0.85rem;
-  text-align: center;
-}
-.card.wide {
-  grid-column: 1 / -1;
-  padding: 0.7rem;
-}
-.card.wide strong {
-  font-size: 1.05rem;
-}
-.card img {
+.grid img {
   width: 4.5rem;
   height: 4.5rem;
   object-fit: contain;
 }
-.card small {
-  opacity: 0.7;
+.sec {
+  grid-column: 1 / -1;
+  margin: 0.35rem 0 0;
+  font-size: 0.92rem;
+  color: var(--q-ink-soft);
+}
+.sec:first-child {
+  margin-top: 0;
+}
+.q-item.wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  text-align: left;
+  gap: 0.25rem 0.8rem;
+  padding: 0.7rem 0.9rem;
+}
+.q-item.wide strong {
+  flex-basis: 100%;
+  font-size: 1rem;
+}
+.q-item.wide small {
+  flex: 1 1 14rem;
+}
+.q-item.wide .q-btn {
+  margin-top: 0;
+}
+.tag {
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--q-peach);
+  font-size: 0.72rem;
 }
 .empty {
   grid-column: 1 / -1;
