@@ -118,9 +118,9 @@ import { findPath as findRoute } from '../../src/scenes/shop3d/walk'
 describe('spots over the whole plaza', () => {
   const area = (q: { x: number; z: number }) =>
     q.z < -1.5 ? 'rooms' : q.z < 3 ? (q.x >= 9 ? 'annex' : 'lobby') : q.x < -3 ? 'west' : q.x <= 3 ? 'centre' : q.x < 9 ? 'east' : 'garden'
-  it('are between 20 and 30, with at least eight on the plaza and five different areas', () => {
+  it('are between 20 and 40, with at least eight on the plaza and five different areas', () => {
     expect(VISIT_SPOTS.length).toBeGreaterThanOrEqual(20)
-    expect(VISIT_SPOTS.length).toBeLessThanOrEqual(30)
+    expect(VISIT_SPOTS.length).toBeLessThanOrEqual(40)
     expect(VISIT_SPOTS.filter((q) => q.z >= 3).length).toBeGreaterThanOrEqual(8)
     expect(new Set(VISIT_SPOTS.map(area)).size).toBeGreaterThanOrEqual(5)
   })
@@ -133,7 +133,7 @@ describe('spots over the whole plaza', () => {
   })
   it('keep the counter last and put the entrance at the street gap in the south edge', () => {
     expect(SHOP_SPOT_INDEX).toBe(VISIT_SPOTS.length - 1)
-    expect(ENTRANCE.z).toBeGreaterThan(19)
+    expect(ENTRANCE.z).toBeGreaterThan(31) // the street gap in the (enlarged) map's south edge
     expect(Math.abs(ENTRANCE.x)).toBeLessThan(3)
   })
   it('give tips also in front of the tunnel and by the fountain', () => {
@@ -170,7 +170,7 @@ describe('market visit spots', () => {
     for (const q of MARKET_SPOTS) expect(isFree(q, rects, HALL_BOUNDS)).toBe(false)
   })
   it('keep every base spot outside the market area', () => {
-    for (const q of VISIT_SPOTS) expect(q.x).toBeLessThan(15)
+    for (const q of VISIT_SPOTS) expect(q.x < 15 || q.z > 21.5, `${q.x},${q.z}`).toBe(true)
   })
 })
 

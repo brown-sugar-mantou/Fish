@@ -53,7 +53,7 @@ describe('canPlace on the floor', () => {
   it('refuses outside the build area', () => {
     expect(issue(at('prop_bench', 20, 10))).toBe('outside')
     expect(issue(at('prop_bench', 14, 10))).toBe('outside') // half of it would hang over the edge
-    expect(check(at('prop_bench', -1.5, 22))).toBe('blocked')
+    expect(check(at('prop_bench', -1.5, 33))).toBe('blocked') // past the south railing
   })
   it('refuses inside a no-build zone (the way to the gate)', () => {
     expect(issue(at('prop_bench', 1, 6))).toBe('no-build')

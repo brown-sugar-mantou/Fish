@@ -9,9 +9,9 @@ const RIGHT = { x: -LOOK.z, z: LOOK.x }
 
 describe('camera limits', () => {
   it('cannot zoom out further than the ground around the hall covers', () => {
-    expect(CAM_LIMITS.maxDist).toBe(18)
+    expect(CAM_LIMITS.maxDist).toBe(22) // M: the doubled map needs a little more pull-back
     expect(CAM_LIMITS.minDist).toBe(6)
-    expect(clampDist(100)).toBe(18)
+    expect(clampDist(100)).toBe(22)
     expect(clampDist(1)).toBe(6)
     expect(CAM_LIMITS.initialDist).toBeLessThan(CAM_LIMITS.maxDist * 0.6) // opens close on the keeper
   })

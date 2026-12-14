@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CAM_LIMITS, HALL_BOUNDS } from '../../src/scenes/shop3d/hall'
 import type { Rect } from '../../src/scenes/shop3d/layout'
 import {
-  BUILD_AREA, GROUND_FILES, MARKET_AREA, MOUNTS, NO_BUILD, PLAZA_AREA, PLAZA_CELLS, PLAZA_TARGET, RETILE_CELLS, RETILE_GROUNDS, SEA, STEPS, STONE_GROUNDS, cellAt, groundHeight,
+  BUILD_AREA, FULL_BUILD_AREA, GROUND_FILES, MARKET_AREA, MOUNTS, NO_BUILD, PLAZA_AREA, PLAZA_CELLS, PLAZA_TARGET, RETILE_CELLS, RETILE_GROUNDS, SEA, STEPS, STONE_GROUNDS, cellAt, groundHeight, isAddedLand,
 } from '../../src/scenes/shop3d/plaza'
 
 const inside = (inner: Rect, outer: Rect) =>
@@ -17,14 +17,25 @@ describe('plaza cells', () => {
       expect(((c.z % 6) + 6) % 6, `z ${c.z}`).toBe(0)
     }
   })
-  it('cover the plaza plus the x=18 coast column (16 cells)', () => {
-    expect(PLAZA_CELLS).toHaveLength(16)
-    for (const c of PLAZA_CELLS) {
+  it('cover the plaza plus the x=18 coast column (16 cells), and the added land (24 cells)', () => {
+    const original = PLAZA_CELLS.filter((c) => !isAddedLand(c))
+    expect(original).toHaveLength(16)
+    for (const c of original) {
       const area = c.x === 18 ? { minX: 15, maxX: 21, minZ: -3, maxZ: 21 } : PLAZA_AREA
       expect(inside({ minX: c.x - 3, maxX: c.x + 3, minZ: c.z - 3, maxZ: c.z + 3 }, area), `${c.x},${c.z}`).toBe(true)
     }
     const coast = PLAZA_CELLS.filter((c) => c.x === 18).map((c) => c.z).sort((a, b) => a - b)
-    expect(coast).toEqual([0, 6, 12, 18])
+    expect(coast).toEqual([0, 6, 12, 18, 24, 30])
+    const added = PLAZA_CELLS.filter(isAddedLand)
+    expect(added).toHaveLength(24)
+    for (const c of added) {
+      expect(inside({ minX: c.x - 3, maxX: c.x + 3, minZ: c.z - 3, maxZ: c.z + 3 }, { minX: -21, maxX: 21, minZ: -9, maxZ: 33 }), `${c.x},${c.z}`).toBe(true)
+    }
+  })
+  it('make the map about twice as big as before (about 1,700 square metres)', () => {
+    const area = (HALL_BOUNDS.maxX - HALL_BOUNDS.minX) * (HALL_BOUNDS.maxZ - HALL_BOUNDS.minZ)
+    expect(area).toBeGreaterThan(1650)
+    expect(area).toBeLessThan(1800)
   })
   it('put the compass at the centre and the sea on the east side of the coast tiles', () => {
     expect(PLAZA_CELLS.find((c) => c.x === 0 && c.z === 12)?.ground).toBe('compass')
@@ -41,7 +52,9 @@ describe('plaza cells', () => {
 describe('areas', () => {
   it('lie inside the hall bounds', () => {
     expect(inside(BUILD_AREA, HALL_BOUNDS)).toBe(true)
-    expect(inside(SEA, MARKET_AREA)).toBe(true)
+    expect(SEA.minX).toBeGreaterThanOrEqual(MARKET_AREA.minX)
+    expect(SEA.maxX).toBeLessThanOrEqual(MARKET_AREA.maxX)
+    expect(inside(FULL_BUILD_AREA, HALL_BOUNDS)).toBe(true)
     expect(MARKET_AREA.maxX).toBeGreaterThan(HALL_BOUNDS.maxX)
     expect(HALL_BOUNDS.maxX).toBeGreaterThan(SEA.minX)
   })
@@ -99,14 +112,15 @@ describe('camera', () => {
 })
 
 describe('default ground', () => {
-  it('lays every default plaza cell with a stone tile, no lawn or deck', () => {
-    for (const c of PLAZA_CELLS) expect(STONE_GROUNDS, `${c.x},${c.z}`).toContain(c.ground)
+  it('lays every original plaza cell with a stone tile, no lawn or deck; the added land has stone and lawn', () => {
+    for (const c of PLAZA_CELLS.filter((q) => !isAddedLand(q))) expect(STONE_GROUNDS, `${c.x},${c.z}`).toContain(c.ground)
+    for (const c of PLAZA_CELLS.filter(isAddedLand)) expect([...STONE_GROUNDS, 'grass'], `${c.x},${c.z}`).toContain(c.ground)
   })
 })
 
 describe('re-tiling', () => {
   it('lets the plaza and the garden be re-tiled, but not the sea-side coast column', () => {
-    expect(RETILE_CELLS).toHaveLength(12)
+    expect(RETILE_CELLS).toHaveLength(12 + 22)
     expect(RETILE_CELLS.every((c) => c.x < 15)).toBe(true)
   })
   it('offers the nine land tiles, each with a model file', () => {

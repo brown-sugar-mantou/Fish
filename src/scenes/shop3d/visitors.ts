@@ -50,7 +50,17 @@ export const VISIT_SPOTS: readonly Point2[] = [
   { x: 5.4, z: 6.3 }, // the ticket booth
   { x: -6.6, z: 12 }, // the gallery on the west wall
   { x: -5.6, z: 17.1 },
-  { x: 1.8, z: 18.6 }, // by the street gap
+  { x: 1.8, z: 18.6 }, // by the old street gap
+  // M: the west garden and the south square
+  { x: -15.6, z: 4 }, // west garden bench
+  { x: -15.6, z: 16.5 },
+  { x: -12, z: -2 }, // the walk beside the building
+  { x: -12, z: 12 },
+  { x: -2.4, z: 24 }, // south square, by its benches
+  { x: 2.4, z: 24 },
+  { x: -10, z: 28.6 }, // flower beds
+  { x: 9, z: 28.6 },
+  { x: 16.6, z: 27 }, // the bench by the sea
   { x: 6.0, z: -5.2 }, // in front of the shop counter: where a visitor pays
 ]
 
@@ -72,8 +82,8 @@ export function visitSpots(marketOpen: boolean = false): readonly Point2[] {
 /** Index (into VISIT_SPOTS) of the counter. */
 export const SHOP_SPOT_INDEX = VISIT_SPOTS.length - 1
 
-/** Where the extra visitors of a rush walk in from (the street gap in the middle of the plaza's south edge), and walk out to. */
-export const ENTRANCE: Point2 = { x: 0, z: 20.2 }
+/** Where the extra visitors of a rush walk in from (the street gap in the middle of the map's south edge), and walk out to. */
+export const ENTRANCE: Point2 = { x: 0, z: 32.2 }
 
 /** A rush starts when an order is handed in. */
 export const RUSH_MS = 3 * 60_000

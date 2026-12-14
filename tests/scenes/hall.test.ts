@@ -335,8 +335,12 @@ describe('the east market', () => {
     expect(obstacleRects(false)).not.toBe(obstacleRects(false))
   })
   it('puts a fence along x = 14.9 from z = -3 to 21 and a few crates behind it while closed', () => {
-    const fence = closed.filter((p) => p.id.startsWith('fence_market_'))
+    const fence = closed.filter((p) => p.id.startsWith('fence_market_') && !p.id.startsWith('fence_market_s'))
     expect(fence).toHaveLength(12)
+    // and its south side, now that the land south of it is open
+    const south = closed.filter((p) => p.id.startsWith('fence_market_s'))
+    expect(south.map((f) => f.x).sort()).toEqual([16, 18])
+    for (const f of south) expect(f.z).toBeCloseTo(21.1, 9)
     for (const f of fence) {
       expect(f.file).toBe('prop_fence_2m.glb')
       expect(f.x).toBeCloseTo(14.9, 9)
@@ -434,5 +438,28 @@ describe('nearestHotspot', () => {
   it('picks the nearer of two', () => {
     const other = HOTSPOTS.find((h) => h.id !== 'counter')!
     expect(nearestHotspot(other.stand, 2.2)?.id).toBe(other.id)
+  })
+})
+
+import { findPath as routeFor } from '../../src/scenes/shop3d/walk'
+
+describe('the enlarged map (batch M)', () => {
+  it('keeps the building west wall solid: from the west gallery to the garden behind it the way goes round by the south', () => {
+    const rects = obstacleRects(false, true)
+    const route = routeFor({ x: -7.5, z: 12 }, { x: -10.5, z: 12 }, rects, HALL_BOUNDS)
+    expect(route.length).toBeGreaterThan(0)
+    let walked = 0
+    let prev = { x: -7.5, z: 12 }
+    for (const p of route) {
+      walked += Math.hypot(p.x - prev.x, p.z - prev.z)
+      prev = p
+    }
+    expect(walked).toBeGreaterThan(18) // round the wall's south end at z = 21, not 3 m straight through
+  })
+  it('lets the keeper reach the far corners of the new land from the start', () => {
+    const rects = obstacleRects(false, true)
+    for (const q of [{ x: -19.5, z: -7.5 }, { x: -19.5, z: 31.5 }, { x: 13.5, z: 31.5 }, { x: 17, z: 31.5 }]) {
+      expect(routeFor(START, q, rects, HALL_BOUNDS).length, `${q.x},${q.z}`).toBeGreaterThan(0)
+    }
   })
 })

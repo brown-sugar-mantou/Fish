@@ -17,7 +17,7 @@ export const GROUND_FILES: Record<Ground, string> = {
   path: 'kit_path_curve.glb',
 }
 
-/** The tiles the plaza is laid with by default: one stone family, no lawn or deck (the player may still re-tile with those). */
+/** The tiles the original plaza is laid with by default: one stone family, no lawn or deck (the player may still re-tile with those). The added land also has lawns. */
 export const STONE_GROUNDS: readonly Ground[] = ['lobby', 'compass', 'wave', 'waterfront']
 
 export interface PlazaCell {
@@ -52,7 +52,26 @@ export const PLAZA_CELLS: readonly PlazaCell[] = [
   { x: 18, z: 6, ground: 'waterfront', rotY: Q },
   { x: 18, z: 12, ground: 'waterfront', rotY: Q },
   { x: 18, z: 18, ground: 'waterfront', rotY: Q },
+  // M: the land added west of the building (a stone walk beside the wall and a lawn garden beyond it)
+  ...[-6, 0, 6, 12, 18].flatMap((z, i): PlazaCell[] => [
+    { x: -12, z, ground: 'wave', rotY: i % 2 ? Math.PI : 0 },
+    { x: -18, z, ground: 'grass', rotY: 0 },
+  ]),
+  // M: the land added south of the plaza (a second square round the street, lawns in the far corners)
+  ...[24, 30].flatMap((z, j): PlazaCell[] =>
+    [-18, -12, -6, 0, 6, 12].map((x, i): PlazaCell => {
+      const lawn = x === -18 || (z === 30 && (x === -12 || x === 12))
+      if (lawn) return { x, z, ground: 'grass', rotY: 0 }
+      if (x === 0) return { x, z, ground: j === 0 ? 'compass' : 'lobby', rotY: 0 }
+      return { x, z, ground: 'wave', rotY: (i + j) % 2 ? Math.PI : 0 }
+    }),
+  ),
+  { x: 18, z: 24, ground: 'waterfront', rotY: Q },
+  { x: 18, z: 30, ground: 'waterfront', rotY: Q },
 ]
+
+/** The cells added when the map was enlarged (west of the building, south of the plaza). */
+export const isAddedLand = (c: { x: number; z: number }): boolean => c.x < -9 || c.z > 21
 
 /** The cells the player may re-tile: the plaza and the café garden (the coast column is the sea-side promenade). */
 export const RETILE_CELLS: readonly PlazaCell[] = PLAZA_CELLS.filter((c) => c.x < 15)
@@ -71,6 +90,9 @@ export function cellAt(p: Point2): PlazaCell | null {
 /** The open plaza south of the lobby. */
 export const PLAZA_AREA: Rect = { minX: -9, maxX: 15, minZ: 3, maxZ: 21 }
 
+/** The building's west wall (outer face at x = -9, from the north corner to the south corner): solid since the land west of it opened. */
+export const WEST_WALL: Rect = { minX: -9.2, maxX: -8.8, minZ: -9.2, maxZ: 21.2 }
+
 /** The east strip that is fenced off until the market is bought. */
 export const MARKET_AREA: Rect = { minX: 15, maxX: 21, minZ: -9, maxZ: 21 }
 
@@ -78,10 +100,10 @@ export const MARKET_AREA: Rect = { minX: 15, maxX: 21, minZ: -9, maxZ: 21 }
 export const BACKYARD: Rect = { minX: 15, maxX: 21, minZ: -9, maxZ: -3 }
 
 /** The sea along the east edge: never walkable. */
-export const SEA: Rect = { minX: 19, maxX: 21, minZ: -3, maxZ: 21 }
+export const SEA: Rect = { minX: 19, maxX: 21, minZ: -3, maxZ: 33 }
 
 /** Where the player may place furniture. */
-export const BUILD_AREA: Rect = { minX: -5.5, maxX: 14, minZ: 3.5, maxZ: 20 }
+export const BUILD_AREA: Rect = { minX: -5.5, maxX: 14, minZ: 3.5, maxZ: 32 }
 
 /** Parts of the build area that stay clear: the way to the tunnel, the gate, the street gap and the fountain. */
 export const NO_BUILD: readonly Rect[] = [
@@ -91,11 +113,15 @@ export const NO_BUILD: readonly Rect[] = [
   { minX: -2.6, maxX: 2.6, minZ: 9.4, maxZ: 14.6 },
 ]
 
-/** Full-hall editable build area used once default world props are migrated (covers lobby, west wall, plaza, and east promenade). */
-export const FULL_BUILD_AREA: Rect = { minX: -8.6, maxX: 14.6, minZ: -8.5, maxZ: 20.2 }
+/** Full-hall editable build area used once default world props are migrated (lobby, plaza, the west garden and the south square; the building's west wall stays solid). */
+export const FULL_BUILD_AREA: Rect = { minX: -20.4, maxX: 14.6, minZ: -8.5, maxZ: 32.2 }
 
 /** Minimal no-build zone in full-hall mode: only keep the main gate doorway itself clear so visitors can pass. */
-export const FULL_NO_BUILD: readonly Rect[] = [{ minX: -1.4, maxX: 1.4, minZ: 2.6, maxZ: 3.6 }]
+export const FULL_NO_BUILD: readonly Rect[] = [
+  { minX: -1.4, maxX: 1.4, minZ: 2.6, maxZ: 3.6 },
+  // the street gap in the new south edge, where visitors walk in
+  { minX: -1.6, maxX: 1.6, minZ: 31, maxZ: 32.2 },
+]
 
 /** Where the camera looks to see the plaza as a whole. */
 export const PLAZA_TARGET: Point2 = { x: 3, z: 12 }

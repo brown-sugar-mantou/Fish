@@ -2,13 +2,16 @@ import { TUNNEL, furnitureById } from '../../data/furniture'
 import type { Zone } from '../../data/types'
 import { ZONE_LABELS } from '../tank2d/layout'
 import { clampTo, type Point2, type Rect } from './layout'
-import { BACKYARD, GROUND_FILES, MARKET_AREA, PLAZA_CELLS, SEA } from './plaza'
+import { BACKYARD, GROUND_FILES, MARKET_AREA, PLAZA_CELLS, SEA, WEST_WALL } from './plaza'
 
 /** One grid cell of the hall, in metres. */
 export const CELL = 6
 
-/** Where the keeper may walk (world metres). */
-export const HALL_BOUNDS: Rect = { minX: -8.7, maxX: 20.6, minZ: -8.7, maxZ: 20.4 }
+/**
+ * Where the keeper may walk (world metres). Batch M doubled the map by adding 12 m of land west of the building
+ * (x -21..-9) and 12 m south of the plaza (z 21..33); everything that stood before kept its coordinates.
+ */
+export const HALL_BOUNDS: Rect = { minX: -20.7, maxX: 20.6, minZ: -8.7, maxZ: 32.4 }
 
 /**
  * One 3D model standing in the hall. Models have their origin at the bottom centre and face +z.
@@ -125,6 +128,9 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'fence_market_16', file: 'prop_fence_2m.glb', x: 14.9, z: 16, rotY: Math.PI / 2, market: 'closed' },
   { id: 'fence_market_18', file: 'prop_fence_2m.glb', x: 14.9, z: 18, rotY: Math.PI / 2, market: 'closed' },
   { id: 'fence_market_20', file: 'prop_fence_2m.glb', x: 14.9, z: 20, rotY: Math.PI / 2, market: 'closed' },
+  // (the promenade south of the market is open land, so the closed market is fenced on its south side too)
+  { id: 'fence_market_s16', file: 'prop_fence_2m.glb', x: 16, z: 21.1, market: 'closed' },
+  { id: 'fence_market_s18', file: 'prop_fence_2m.glb', x: 18, z: 21.1, market: 'closed' },
   { id: 'crates_market_a', file: 'shop_crates.glb', x: 16.2, z: 0.6, market: 'closed' },
   { id: 'crates_market_b', file: 'shop_crates.glb', x: 17.4, z: 5.4, rotY: 0.5, market: 'closed' },
   { id: 'crates_market_c', file: 'shop_crates.glb', x: 16.4, z: 11.2, market: 'closed' },
@@ -145,8 +151,34 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'market_crates', file: 'shop_crates.glb', x: 16.0, z: 18.6, market: 'open', footprint: { w: 0.89, d: 0.44 } },
   // the plaza south of the lobby, and the coast column
   ...PLAZA_CELLS.map((c) => ({ id: `plaza_${c.ground}_${c.x}_${c.z}`, file: GROUND_FILES[c.ground], x: c.x, z: c.z, rotY: c.rotY || undefined })),
-  // the south edge: a low railing with a 6 m gap in the middle for the street
-  ...[-8, -6, -4, 4, 6, 8, 10, 12, 14, 16, 18].map((x) => ({ id: `rail_south_${x}`, file: 'kit_railing_straight.glb', x, z: 20.55 })),
+  // the edge of the (enlarged) map: a low railing all round the new land, with a 6 m gap in the south edge for the street
+  ...[-20, -18, -16, -14, -12, -10, -8, -6, -4, 4, 6, 8, 10, 12, 14, 16, 18].map((x) => ({ id: `rail_south_${x}`, file: 'kit_railing_straight.glb', x, z: 32.55 })),
+  ...Array.from({ length: 21 }, (_, i) => -8 + 2 * i).map((z) => ({ id: `rail_west_${z}`, file: 'kit_railing_straight.glb', x: -20.55, z, rotY: Math.PI / 2 })),
+  ...[-20, -18, -16, -14, -12, -10].map((x) => ({ id: `rail_north_${x}`, file: 'kit_railing_straight.glb', x, z: -8.85 })),
+  // M: the west garden (beyond the building's west wall): trees on the lawn, benches facing the walk, lamps along it
+  { id: 'west_tree_a', file: 'prop_tree_round.glb', x: -18.6, z: -5, footprint: { w: 0.5, d: 0.5 } },
+  { id: 'west_tree_b', file: 'prop_tree_round.glb', x: -18.6, z: 9, footprint: { w: 0.5, d: 0.5 } },
+  { id: 'west_tree_c', file: 'prop_tree_round.glb', x: -18.6, z: 19, footprint: { w: 0.5, d: 0.5 } },
+  { id: 'west_flowers_a', file: 'prop_flower_bed.glb', x: -18.6, z: 1, rotY: Math.PI / 2, footprint: { w: 2.4, d: 1.2 } },
+  { id: 'west_flowers_b', file: 'prop_flower_bed.glb', x: -18.6, z: 14, rotY: Math.PI / 2, footprint: { w: 2.4, d: 1.2 } },
+  { id: 'west_bench_a', file: 'prop_bench.glb', x: -16.6, z: 4, rotY: Math.PI / 2, footprint: { w: 1.4, d: 0.48 } },
+  { id: 'west_bench_b', file: 'prop_bench.glb', x: -16.6, z: 16.5, rotY: Math.PI / 2, footprint: { w: 1.4, d: 0.48 } },
+  { id: 'west_lamp_a', file: 'prop_lamp_post.glb', x: -14.8, z: -3, footprint: { w: 0.4, d: 0.4 } },
+  { id: 'west_lamp_b', file: 'prop_lamp_post.glb', x: -14.8, z: 9, footprint: { w: 0.4, d: 0.4 } },
+  { id: 'west_lamp_c', file: 'prop_lamp_post.glb', x: -14.8, z: 21, footprint: { w: 0.4, d: 0.4 } },
+  // M: the south square round the street: benches facing the compass, lamps, planters and trees in the corners
+  { id: 'south_bench_w', file: 'prop_bench.glb', x: -3.4, z: 24, rotY: Math.PI / 2, footprint: { w: 1.4, d: 0.48 } },
+  { id: 'south_bench_e', file: 'prop_bench.glb', x: 3.4, z: 24, rotY: -Math.PI / 2, footprint: { w: 1.4, d: 0.48 } },
+  { id: 'south_lamp_w', file: 'prop_lamp_post.glb', x: -4.6, z: 27.4, footprint: { w: 0.4, d: 0.4 } },
+  { id: 'south_lamp_e', file: 'prop_lamp_post.glb', x: 4.6, z: 27.4, footprint: { w: 0.4, d: 0.4 } },
+  { id: 'south_planter_w', file: 'prop_planter_long.glb', x: -5.6, z: 31.9, footprint: { w: 2.0, d: 0.55 } },
+  { id: 'south_planter_e', file: 'prop_planter_long.glb', x: 5.6, z: 31.9, footprint: { w: 2.0, d: 0.55 } },
+  { id: 'south_tree_a', file: 'prop_tree_round.glb', x: -13, z: 29.5, footprint: { w: 0.5, d: 0.5 } },
+  { id: 'south_tree_b', file: 'prop_tree_round.glb', x: -18, z: 25, footprint: { w: 0.5, d: 0.5 } },
+  { id: 'south_tree_c', file: 'prop_tree_round.glb', x: 12.5, z: 29.5, footprint: { w: 0.5, d: 0.5 } },
+  { id: 'south_flowers_w', file: 'prop_flower_bed.glb', x: -10, z: 30.6, footprint: { w: 2.4, d: 1.2 } },
+  { id: 'south_flowers_e', file: 'prop_flower_bed.glb', x: 9, z: 30.6, footprint: { w: 2.4, d: 1.2 } },
+  { id: 'south_bench_sea', file: 'prop_bench.glb', x: 18.3, z: 27, rotY: Math.PI / 2, footprint: { w: 1.4, d: 0.48 } },
   // things to see and sit on in the lobby
   { id: 'stairs_jelly', file: 'kit_stairs.glb', x: 11.6, z: -1.84, scaleY: 0.44 / 1.28 },
   { id: 'bench_a', file: 'prop_bench.glb', x: -3.8, z: -0.6, rotY: Math.PI, footprint: { w: 1.4, d: 0.48 } },
@@ -210,6 +242,7 @@ export const PLACEMENTS: readonly Placement[] = [
 const EXTRA_OBSTACLES: readonly Rect[] = [
   { minX: SHOP.x - 2.7, maxX: SHOP.x - 2.4, minZ: SHOP.z - 2.1, maxZ: SHOP.z + 2.1 },
   SEA,
+  WEST_WALL,
   // the gate's pillars (the opening between them is 3.1 m wide) and the planters at the ends of the steps
   { minX: 1.57, maxX: 3.02, minZ: 2.53, maxZ: 3.47 },
   { minX: -3.02, maxX: -1.57, minZ: 2.53, maxZ: 3.47 },
@@ -340,7 +373,7 @@ export const START: Point2 = { x: 6.0, z: -1.5 }
 export const CAM_DIR = { x: 0.55, y: 0.8, z: 1 }
 export const CAM_FOV = 35
 /** The farthest the camera pulls back: from here the view still fits on the ground laid around the hall (`SKIRT_MARGIN`). */
-export const CAM_LIMITS = { minDist: 6, maxDist: 18, initialDist: 10 }
+export const CAM_LIMITS = { minDist: 6, maxDist: 22, initialDist: 10 }
 /** Ground is laid this many metres beyond the hall on every side, so the view never shows the page behind the canvas. */
 export const SKIRT_MARGIN = 40
 /** The camera opens on the keeper. */
