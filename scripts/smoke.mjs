@@ -157,7 +157,7 @@ try {
   })
 
   await step('step 1: create the curator', async () => {
-    const creator = page.getByRole('dialog', { name: '3D 館長創角與換裝' })
+    const creator = page.getByRole('dialog', { name: '我的館長' })
     await creator.waitFor({ timeout: 30_000 })
     await creator.getByPlaceholder('輸入水族館名稱').fill('冒煙測試水族館')
     await creator.getByRole('button', { name: /儲存並套用/ }).click()

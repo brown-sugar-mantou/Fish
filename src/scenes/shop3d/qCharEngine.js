@@ -1,6 +1,7 @@
 // Auto-extracted pure Three.js 3D Q-Character Engine from 3d_q.html
 import * as THREE from 'three'
-import { applyAnimeStyle, createAnimeKit, mergeRigMeshes, normalizeConfig } from './qCharAnime.js'
+import { jellyPose, JELLY_DURATION } from './jelly'
+import { applyAnimeStyle, candyHairHex, candyHex, createAnimeKit, mergeRigMeshes, normalizeConfig } from './qCharAnime.js'
 
     // 1. 角色預設陣容：林館長 + 15 位具不同身高體型的展館遊客
     // =========================================================================
@@ -251,16 +252,23 @@ import { applyAnimeStyle, createAnimeKit, mergeRigMeshes, normalizeConfig } from
       { id: 'rightKneePivot', axis: 'x', label: '右膝蓋彎曲', min: 0, max: 1.6, val: 0 }
     ];
 
+    // 可愛Q版：四種體型保留，但差距縮小（大頭身由 Q_HEAD 統一放大）
     const BODY_SPECS = {
       standard: { scaleY: 1.0,  scaleXZ: 1.0,  headScale: 1.0,  torsoX: 1.0  },
-      child:    { scaleY: 0.78, scaleXZ: 0.84, headScale: 1.14, torsoX: 0.96 },
-      tall:     { scaleY: 1.08, scaleXZ: 0.96, headScale: 0.95, torsoX: 0.96 },
-      chubby:   { scaleY: 0.96, scaleXZ: 1.06, headScale: 1.02, torsoX: 1.14 }
+      child:    { scaleY: 0.88, scaleXZ: 0.92, headScale: 1.06, torsoX: 0.97 },
+      tall:     { scaleY: 1.05, scaleXZ: 0.97, headScale: 0.97, torsoX: 0.97 },
+      chubby:   { scaleY: 0.97, scaleXZ: 1.05, headScale: 1.01, torsoX: 1.12 }
     };
 
     // =========================================================================
     // 2. 雕塑級幾何工具（支援 LOD 面數切換 + 真立體百褶裙 + 彎曲髮束）
     // =========================================================================
+    /** 大頭身：頭放大的倍數（頭身比約 1:2） */
+    const Q_HEAD = 1.3;
+    /** 腿縮短後，身體（臀部）要往下移的距離；所有站姿動畫的 bodyGroup 高度都減掉它 */
+    const Q_LEG_DROP = 0.1;
+    const Q_BODY_Y = 0.56 - Q_LEG_DROP;
+
     function seg(highVal, gameVal) {
       return currentLod === 'game' ? Math.max(4, Math.round(gameVal * 0.62)) : highVal;
     }
@@ -282,7 +290,7 @@ import { applyAnimeStyle, createAnimeKit, mergeRigMeshes, normalizeConfig } from
     }
 
     function createChibiHeadGeometry(radius = 0.325) {
-      const geo = new THREE.SphereGeometry(radius, seg(36, 18), seg(28, 14));
+      const geo = new THREE.SphereGeometry(radius, seg(36, 28), seg(28, 20)); // 頭最顯眼：遊戲內也保持圓滑
       const pos = geo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
@@ -530,7 +538,8 @@ import { applyAnimeStyle, createAnimeKit, mergeRigMeshes, normalizeConfig } from
 
     function createChibiCharacter(config) {
       const root = createChibiBase(normalizeConfig(config));
-      applyAnimeStyle(root, currentLod !== 'game');
+      // 遊戲內也描邊：和 Q 版道具同一條深藍墨線
+      applyAnimeStyle(root, true);
       mergeRigMeshes(root);
       return root;
     }
@@ -538,7 +547,18 @@ import { applyAnimeStyle, createAnimeKit, mergeRigMeshes, normalizeConfig } from
     // =========================================================================
     // 4. 旗艦 10 關節 3D Q 版角色建構器（含體型、凹凸紋、眨眼眼皮、手肘膝蓋）
     // =========================================================================
-    function createChibiBase(cfg) {
+    function createChibiBase(rawCfg) {
+      // 可愛Q版：衣服、帽子、鞋子換成糖果色，髮色柔和化；膚色不動，腮紅預設開啟
+      const cfg = {
+        ...rawCfg,
+        shirtColor: candyHex(rawCfg.shirtColor || '#7cc4f0'),
+        pantsColor: candyHex(rawCfg.pantsColor || '#5b7fa6'),
+        accentColor: candyHex(rawCfg.accentColor || '#ffd166'),
+        hatColor: candyHex(rawCfg.hatColor || rawCfg.accentColor || '#ff9fb2'),
+        shoeColor: candyHex(rawCfg.shoeColor || '#8c6a54'),
+        hairColor: candyHairHex(rawCfg.hairColor || '#5a3825'),
+        blush: rawCfg.blush !== false,
+      };
       const root = new THREE.Group();
       root.name = cfg.id;
 
@@ -563,6 +583,7 @@ import { applyAnimeStyle, createAnimeKit, mergeRigMeshes, normalizeConfig } from
       const skinMat = mat(cfg.skinColor, 0.70, 0.02);
       const innerEarMat = mat(shadeHex(cfg.skinColor, -22), 0.78, 0.02);
       const noseMat = mat(shadeHex(cfg.skinColor, -12), 0.66, 0.02);
+      for (const m of [skinMat, innerEarMat, noseMat]) m.userData.keepColor = true;
       const shirtMat = new THREE.MeshStandardMaterial({
         map: createFabricTexture(cfg.shirtColor, cfg.pattern || 'none', cfg.accentColor || '#ffffff'),
         bumpMap: fabBump,
@@ -588,7 +609,7 @@ import { applyAnimeStyle, createAnimeKit, mergeRigMeshes, normalizeConfig } from
 
       const bodyGroup = new THREE.Group();
       bodyGroup.name = 'bodyGroup';
-      bodyGroup.position.set(0, 0.56, 0);
+      bodyGroup.position.set(0, Q_BODY_Y, 0);
       root.add(bodyGroup);
 
       // 雕塑圓潤微梯形身體（隨體型調整寬度）
@@ -1097,8 +1118,8 @@ import { applyAnimeStyle, createAnimeKit, mergeRigMeshes, normalizeConfig } from
       // --- 頭部 Pivot（含動態眨眼眼皮蓋片） ---
       const headPivot = new THREE.Group();
       headPivot.name = 'headPivot';
-      headPivot.position.set(0, 0.39, 0);
-      headPivot.scale.setScalar(bSpec.headScale);
+      headPivot.position.set(0, 0.36, 0);
+      headPivot.scale.setScalar(bSpec.headScale * Q_HEAD);
       bodyGroup.add(headPivot);
 
       const faceTex = anime.createFaceTexture(cfg);
@@ -1451,8 +1472,8 @@ import { applyAnimeStyle, createAnimeKit, mergeRigMeshes, normalizeConfig } from
           eye.rotation.y = side * 0.42;
           gGroup.add(eye);
           if (cfg.glasses === 'round') {
-            eye.add(new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.0048, 8, seg(32, 16)), frameMat));
-            eye.add(new THREE.Mesh(new THREE.CircleGeometry(0.094, seg(24, 14)), lensMat));
+            eye.add(new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.0062, 6, seg(32, 30)), frameMat));
+            eye.add(new THREE.Mesh(new THREE.CircleGeometry(0.094, seg(24, 24)), lensMat));
           } else {
             [[0, 0.07, 0.19, 0.012], [0, -0.07, 0.19, 0.012], [-0.089, 0, 0.012, 0.15], [0.089, 0, 0.012, 0.15]].forEach(([ox, oy, bw, bh]) => {
               const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.012), frameMat);
@@ -1514,9 +1535,7 @@ import { applyAnimeStyle, createAnimeKit, mergeRigMeshes, normalizeConfig } from
         hand.castShadow = true;
         elbowPivot.add(hand);
 
-        const thumb = new THREE.Mesh(new THREE.SphereGeometry(0.023, 8, 8), skinMat);
-        thumb.position.set(-side * 0.046, -0.128, 0.030);
-        elbowPivot.add(thumb);
+        // Q版圓球手：不做拇指
 
         // 左手持物道具（精準掛載於前臂手掌端）
         if (side === -1 && cfg.prop === 'guidebook') {
@@ -1665,55 +1684,57 @@ import { applyAnimeStyle, createAnimeKit, mergeRigMeshes, normalizeConfig } from
         const legMat = (cfg.outfitStyle === 'dress' || cfg.outfitStyle === 'beach_dress') ? skinMat : pantsMat;
 
         // 大腿
-        const thigh = new THREE.Mesh(anime.createLimbGeometry(0.086, 0.070, 0.165), legMat);
+        // Q版短腿：大腿、小腿變短變圓
+        const thigh = new THREE.Mesh(anime.createLimbGeometry(0.094, 0.082, 0.11), legMat);
         thigh.castShadow = true;
         legPivot.add(thigh);
 
         // 膝蓋關節 Pivot（坐下時小腿自然垂直下垂！）
         const kneePivot = new THREE.Group();
         kneePivot.name = kneeName;
-        kneePivot.position.set(0, -0.165, 0);
+        kneePivot.position.set(0, -0.11, 0);
         legPivot.add(kneePivot);
 
-        const calf = new THREE.Mesh(anime.createLimbGeometry(0.070, 0.062, 0.13), legMat);
+        const calf = new THREE.Mesh(anime.createLimbGeometry(0.082, 0.076, 0.085), legMat);
         calf.castShadow = true;
         kneePivot.add(calf);
 
         if (cfg.outfitStyle === 'overalls' || cfg.outfitStyle === 'casual') {
           const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.076, 0.015, 6, 14), mat(shadeHex(cfg.pantsColor, 18), 0.85));
           cuff.rotation.x = Math.PI / 2;
-          cuff.position.y = -0.095;
+          cuff.position.y = -0.06;
           kneePivot.add(cuff);
         }
 
         const isRainBoot = cfg.outfitStyle === 'keeper_apron';
         const sock = new THREE.Mesh(
-          new THREE.CylinderGeometry(isRainBoot ? 0.084 : 0.072, isRainBoot ? 0.082 : 0.075, isRainBoot ? 0.145 : 0.068, 14),
+          new THREE.CylinderGeometry(isRainBoot ? 0.09 : 0.08, isRainBoot ? 0.088 : 0.082, isRainBoot ? 0.11 : 0.05, 14),
           isRainBoot ? mat(cfg.shoeColor || '#ca8a04', 0.22, 0.12) : whiteMat
         );
-        sock.position.y = -0.125;
+        sock.position.y = isRainBoot ? -0.1 : -0.09;
         kneePivot.add(sock);
 
-        const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.092, seg(18, 12), seg(14, 10)), shoeMat);
-        shoe.scale.set(0.96, 0.72, 1.40);
-        shoe.position.set(0, -0.20, 0.036);
+        // 圓胖鞋
+        const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.1, seg(18, 12), seg(14, 10)), shoeMat);
+        shoe.scale.set(1.0, 0.78, 1.32);
+        shoe.position.set(0, -0.155, 0.036);
         shoe.castShadow = true;
         kneePivot.add(shoe);
 
-        const sole = new THREE.Mesh(new THREE.CylinderGeometry(0.090, 0.094, 0.034, seg(18, 12)), whiteMat);
-        sole.scale.set(0.96, 1, 1.38);
-        sole.position.set(0, -0.257, 0.036);
+        const sole = new THREE.Mesh(new THREE.CylinderGeometry(0.096, 0.1, 0.034, seg(18, 12)), whiteMat);
+        sole.scale.set(1.0, 1, 1.3);
+        sole.position.set(0, -0.212, 0.036);
         kneePivot.add(sole);
 
         if (cfg.outfitStyle === 'suit' || cfg.outfitStyle === 'dress' || cfg.outfitStyle === 'trench') {
           const loaferBar = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.014, 0.022), goldMat);
-          loaferBar.position.set(0, -0.15, 0.095);
+          loaferBar.position.set(0, -0.11, 0.1);
           loaferBar.rotation.x = 0.35;
           kneePivot.add(loaferBar);
         } else {
           [0.068, 0.105].forEach((lz, i) => {
             const lace = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.012, 0.015), whiteMat);
-            lace.position.set(0, -0.15 - i * 0.014, lz);
+            lace.position.set(0, -0.11 - i * 0.014, lz + 0.006);
             lace.rotation.x = 0.35;
             kneePivot.add(lace);
           });
@@ -1984,6 +2005,14 @@ import { applyAnimeStyle, createAnimeKit, mergeRigMeshes, normalizeConfig } from
       ]);
 
       const clips = [idleClip, walkClip, sitClip, waveClip, talkClip, photoClip, admireClip, guideClip, cheerClip, dozeClip, feedClip, petClip, drinkClip, lookUpClip];
+      // Q版短腿：站姿動畫的身體高度一起下移（坐姿維持原高度，坐在椅子上的位置不變，只是小腿懸空）
+      for (const clip of clips) {
+        if (clip.name === 'sit') continue;
+        for (const track of clip.tracks) {
+          if (track.name !== 'bodyGroup.position') continue;
+          for (let i = 1; i < track.values.length; i += 3) track.values[i] -= Q_LEG_DROP;
+        }
+      }
       if (savedCustomPose) {
         const byNode = {};
         savedCustomPose.forEach((j) => {
@@ -2058,6 +2087,32 @@ import { applyAnimeStyle, createAnimeKit, mergeRigMeshes, normalizeConfig } from
       ]
     };
 
+    /**
+     * Q彈：走路落地壓扁到 0.9、彈起拉長到 1.08；站著時輕微呼吸；被點到時 jelly poke。
+     * 整隻角色以腳底為中心縮放並保持體積（變矮就變寬），所以不影響骨架動畫。
+     */
+    function qSquash(rig, dt) {
+      const root = rig.root;
+      let sy = 1;
+      const walk = rig.actions.walk;
+      const ww = walk && walk.isRunning() ? walk.getEffectiveWeight() : 0;
+      if (ww > 0) {
+        // 走路片段 0.8 秒兩步：0、0.4 秒落地，0.2、0.6 秒在最高點
+        const s = Math.cos((walk.time / 0.4) * Math.PI * 2);
+        const step = s > 0 ? 1 - 0.1 * Math.pow(s, 3) : 1 + 0.08 * s * s;
+        sy *= 1 + (step - 1) * ww;
+      }
+      rig._breathe += dt;
+      if (ww < 1) sy *= 1 + 0.014 * Math.sin(rig._breathe * 2.6) * (1 - ww);
+      if (rig._pokeT >= 0) {
+        rig._pokeT += dt;
+        if (rig._pokeT >= JELLY_DURATION.poke) rig._pokeT = -1;
+        else sy *= jellyPose('poke', rig._pokeT).sy;
+      }
+      const sxz = 1 / Math.sqrt(sy);
+      root.scale.set(sxz, sy, sxz);
+    }
+
     export const QCharEngine = {
       PRESETS: DEFAULT_PRESETS,
       CATALOG: QCHAR_CATALOG,
@@ -2099,10 +2154,14 @@ import { applyAnimeStyle, createAnimeKit, mergeRigMeshes, normalizeConfig } from
           actions,
           _currentAction: null,
           _blinkTimer: 2.5 + Math.random() * 2.0,
+          _pokeT: -1,
+          _breathe: Math.random() * 10,
+          /** 被點到時 Q 彈一下（和道具的 jelly poke 同一條曲線） */
+          poke() { this._pokeT = 0; },
           dispose() {
             wrapper.traverse((c) => {
               if (c.geometry) c.geometry.dispose();
-              if (c.material) {
+              if (c.material && !c.material.userData.shared) {
                 if (c.material.map?.userData.rigOwned) c.material.map.dispose();
                 c.material.dispose();
               }
@@ -2122,6 +2181,7 @@ import { applyAnimeStyle, createAnimeKit, mergeRigMeshes, normalizeConfig } from
           rig._currentAction = actionName;
         }
         rig.mixer.update(dt);
+        qSquash(rig, dt);
 
         // 獨立自然自動眨眼（每 3～5 秒眨眼 0.12 秒）
         if (actionName !== 'doze' && rig.joints && rig.joints.leftEyelid && rig.joints.rightEyelid) {

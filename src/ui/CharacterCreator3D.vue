@@ -3,6 +3,9 @@ import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import * as THREE from 'three'
 import type { Game } from '../game/game'
 import { QCharEngine, type QCharAction, type QCharConfig, type QCharRig } from '../scenes/shop3d/qCharEngine'
+import QPanel from './q/QPanel.vue'
+import QButton from './q/QButton.vue'
+import QTabs from './q/QTabs.vue'
 
 const props = defineProps<{ game: Game }>()
 const emit = defineEmits<{ done: []; close: [] }>()
@@ -15,75 +18,76 @@ const previewAction = ref<QCharAction>('idle')
 const viewport = ref<HTMLElement | null>(null)
 
 const ACTIONS: { id: QCharAction; label: string }[] = [
-  { id: 'idle', label: '🧍 待機' },
-  { id: 'walk', label: '🚶 走路' },
-  { id: 'sit', label: '🪑 坐下' },
-  { id: 'wave', label: '👋 揮手' },
-  { id: 'photo', label: '📸 拍照' },
-  { id: 'pet', label: '🤚 輕撫' },
-  { id: 'drink', label: '🥤 喝飲料' },
-  { id: 'cheer', label: '🎉 歡呼' },
+  { id: 'idle', label: '待機' },
+  { id: 'walk', label: '走路' },
+  { id: 'wave', label: '揮手' },
+  { id: 'cheer', label: '歡呼' },
 ]
 
+/**
+ * 精簡創角：5 類（臉、髮型、髮色、服裝、配件），每類 6–8 個選項。每個選項直接寫好要套用的設定，
+ * 顏色都挑和 Q 版道具同一盒的糖果色（引擎還會再對齊一次）。
+ */
+type Pick = { id: string; label: string; set: Partial<QCharConfig> }
+type Category = 'face' | 'hair' | 'hairColor' | 'outfit' | 'extra'
+const CATEGORIES: ReadonlyArray<readonly [Category, string]> = [
+  ['face', '臉'],
+  ['hair', '髮型'],
+  ['hairColor', '髮色'],
+  ['outfit', '服裝'],
+  ['extra', '配件'],
+]
 const SKIN_COLORS = ['#ffe0c4', '#f7cba4', '#e8b082', '#c88c5c', '#8d5b3c']
-const BODY_TYPES = [
-  { id: 'standard', label: '標準比例' },
-  { id: 'child', label: '萌系兒童' },
-  { id: 'tall', label: '修長高挑' },
-  { id: 'chubby', label: '圓潤討喜' },
+const FACES: Pick[] = [
+  { id: 'sparkle', label: '亮晶晶', set: { eyeStyle: 'sparkle', mouthStyle: 'smile', freckles: false, mustache: false } },
+  { id: 'happy', label: '瞇瞇笑', set: { eyeStyle: 'happy', mouthStyle: 'open', freckles: false, mustache: false } },
+  { id: 'dot', label: '豆豆眼', set: { eyeStyle: 'dot', mouthStyle: 'smile', freckles: false, mustache: false } },
+  { id: 'cat', label: '貓咪嘴', set: { eyeStyle: 'sparkle', mouthStyle: 'cat', freckles: false, mustache: false } },
+  { id: 'wink', label: '俏皮眨眼', set: { eyeStyle: 'wink', mouthStyle: 'tiny', freckles: false, mustache: false } },
+  { id: 'star', label: '星星眼', set: { eyeStyle: 'star', mouthStyle: 'open', freckles: false, mustache: false } },
+  { id: 'freckles', label: '小雀斑', set: { eyeStyle: 'dot', mouthStyle: 'tiny', freckles: true, mustache: false } },
+  { id: 'calm', label: '沉穩鬍子', set: { eyeStyle: 'cool', mouthStyle: 'smile', freckles: false, mustache: true } },
 ]
-const EYE_STYLES = [
-  { id: 'sparkle', label: '亮晶晶眼' },
-  { id: 'dot', label: '動森豆豆眼' },
-  { id: 'happy', label: '彎月笑眼' },
-  { id: 'wink', label: '俏皮眨眼' },
-  { id: 'cool', label: '沉穩半睜' },
-  { id: 'star', label: '閃耀星星眼' },
+const HAIRS: Pick[] = [
+  { id: 'bob', label: '鮑伯頭', set: { hairStyle: 'bob' } },
+  { id: 'short', label: '短髮', set: { hairStyle: 'short' } },
+  { id: 'parted', label: '旁分', set: { hairStyle: 'parted' } },
+  { id: 'ponytail', label: '高馬尾', set: { hairStyle: 'ponytail' } },
+  { id: 'twintails', label: '雙馬尾', set: { hairStyle: 'twintails' } },
+  { id: 'bun', label: '丸子頭', set: { hairStyle: 'bun' } },
+  { id: 'long', label: '長直髮', set: { hairStyle: 'long' } },
+  { id: 'curly', label: '捲捲頭', set: { hairStyle: 'curly' } },
 ]
-const MOUTH_STYLES = [
-  { id: 'smile', label: '溫和微笑' },
-  { id: 'open', label: '開心大笑' },
-  { id: 'cat', label: '可愛貓咪嘴' },
-  { id: 'tiny', label: '俏皮小嘴' },
+const HAIR_COLORS = ['#3b2a22', '#6b4430', '#a8745a', '#e0b46a', '#5b6b8f', '#9a7bd8', '#ff9db5', '#5ec4ef']
+const OUTFITS: Pick[] = [
+  { id: 'aquarium_curator', label: '館長制服', set: { outfitStyle: 'aquarium_curator', shirtColor: '#3f5f9e', pantsColor: '#3f5f9e', accentColor: '#ffc94d', accessory: 'lanyard' } },
+  { id: 'keeper_apron', label: '飼育員圍裙', set: { outfitStyle: 'keeper_apron', shirtColor: '#5ec4ef', pantsColor: '#5b86c9', accentColor: '#ffc94d', accessory: 'none' } },
+  { id: 'diver_suit', label: '潛水衣', set: { outfitStyle: 'diver_suit', shirtColor: '#4fd8c4', pantsColor: '#3f5f9e', accentColor: '#ffa77a', accessory: 'none' } },
+  { id: 'hoodie', label: '連帽衫', set: { outfitStyle: 'hoodie', shirtColor: '#ff9db5', pantsColor: '#5b86c9', accentColor: '#fbf7f0', accessory: 'none' } },
+  { id: 'dress', label: '百褶洋裝', set: { outfitStyle: 'dress', shirtColor: '#b59cf0', pantsColor: '#b59cf0', accentColor: '#fbf7f0', accessory: 'none' } },
+  { id: 'overalls', label: '吊帶褲', set: { outfitStyle: 'overalls', shirtColor: '#ffe08a', pantsColor: '#5b86c9', accentColor: '#ff7f9e', accessory: 'none' } },
+  { id: 'sweater', label: '學院毛衣', set: { outfitStyle: 'sweater', shirtColor: '#7ccf6e', pantsColor: '#a8745a', accentColor: '#fbf7f0', accessory: 'none' } },
+  { id: 'beach_dress', label: '海濱洋裝', set: { outfitStyle: 'beach_dress', shirtColor: '#ffa77a', pantsColor: '#ffa77a', accentColor: '#fbf7f0', accessory: 'none' } },
 ]
-const HAIR_STYLES = [
-  { id: 'bob', label: '俏麗短鮑伯' },
-  { id: 'short', label: '俐落短髮' },
-  { id: 'parted', label: '中分微捲' },
-  { id: 'ponytail', label: '活力高馬尾' },
-  { id: 'twintails', label: '可愛雙馬尾' },
-  { id: 'bun', label: '丸子頭' },
-  { id: 'long', label: '柔順長直髮' },
+const EXTRAS: Pick[] = [
+  { id: 'none', label: '不戴', set: { hatStyle: 'none', glasses: 'none', prop: 'none' } },
+  { id: 'curator_cap', label: '館長帽', set: { hatStyle: 'curator_cap', hatColor: '#3f5f9e', glasses: 'none', prop: 'clipboard' } },
+  { id: 'sailor_hat', label: '水手帽', set: { hatStyle: 'sailor_hat', hatColor: '#fbf7f0', glasses: 'none', prop: 'none' } },
+  { id: 'whale_hood', label: '藍鯨頭套', set: { hatStyle: 'whale_hood', hatColor: '#5ec4ef', glasses: 'none', prop: 'none' } },
+  { id: 'beret', label: '貝雷帽', set: { hatStyle: 'beret', hatColor: '#ff7f9e', glasses: 'none', prop: 'none' } },
+  { id: 'round', label: '圓框眼鏡', set: { hatStyle: 'none', glasses: 'round', prop: 'none' } },
+  { id: 'whale_plush', label: '鯨魚玩偶', set: { hatStyle: 'none', glasses: 'none', prop: 'whale_plush' } },
+  { id: 'feed_box', label: '飼料盒', set: { hatStyle: 'none', glasses: 'none', prop: 'feed_box' } },
 ]
-const OUTFITS = [
-  { id: 'aquarium_curator', label: '⚓ 館長海軍藍制服' },
-  { id: 'diver_suit', label: '🤿 潛水員防寒衣' },
-  { id: 'hoodie', label: '🧥 休閒連帽衫' },
-  { id: 'dress', label: '👗 海濱洋裝' },
-  { id: 'suit', label: '🎩 正式西裝' },
-  { id: 'overalls', label: '👖 飼育員吊帶褲' },
-]
-const HATS = [
-  { id: 'none', label: '無頭飾' },
-  { id: 'sailor_hat', label: '⚓ 經典水手帽' },
-  { id: 'whale_hood', label: '🐳 Q 版藍鯨頭套' },
-  { id: 'beret', label: '🎨 畫家貝雷帽' },
-  { id: 'cap', label: '🧢 海洋棒球帽' },
-  { id: 'sunhat', label: '👒 草編遮陽帽' },
-]
-const GLASSES = [
-  { id: 'none', label: '無眼鏡' },
-  { id: 'round', label: '👓 金邊圓框' },
-  { id: 'square', label: '黑框方鏡' },
-  { id: 'shades', label: '🕶 墨鏡' },
-]
-const PROPS = [
-  { id: 'none', label: '空手' },
-  { id: 'feed_box', label: '🐟 魚飼料盒' },
-  { id: 'sea_salt_drink', label: '🥤 海鹽飲料杯' },
-  { id: 'whale_plush', label: '🐳 懷抱小鯨魚玩偶' },
-  { id: 'camera', label: '📷 復古相機' },
-]
+const tab = ref<Category>('face')
+
+/** Which option of a category the current look matches (for the highlighted chip). */
+function isOn(p: Pick): boolean {
+  return Object.entries(p.set).every(([k, v]) => (cfg as Record<string, unknown>)[k] === v)
+}
+function choose(p: Pick): void {
+  Object.assign(cfg, p.set)
+}
 
 let renderer: THREE.WebGLRenderer | null = null
 let scene: THREE.Scene | null = null
@@ -122,18 +126,13 @@ function rebuildPreview(): void {
 
 function randomize(): void {
   const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)]
-  cfg.bodyType = pick(BODY_TYPES).id
   cfg.skinColor = pick(SKIN_COLORS)
-  cfg.eyeStyle = pick(EYE_STYLES).id
-  cfg.mouthStyle = pick(MOUTH_STYLES).id
-  cfg.hairStyle = pick(HAIR_STYLES).id
-  cfg.hairColor = pick(['#2c1e16', '#5a3825', '#c88a4b', '#1e3a5f', '#7c3aed', '#e11d48'])
-  cfg.outfitStyle = pick(OUTFITS).id
-  cfg.hatStyle = pick(HATS).id
-  cfg.prop = pick(PROPS).id
-  cfg.blush = Math.random() < 0.7
-  cfg.glasses = Math.random() < 0.7 ? 'none' : pick(GLASSES).id
-  cfg.mustache = Math.random() < 0.1
+  choose(pick(FACES))
+  choose(pick(HAIRS))
+  cfg.hairColor = pick(HAIR_COLORS)
+  choose(pick(OUTFITS))
+  choose(pick(EXTRAS))
+  cfg.blush = true
 }
 
 function snapPortraitDataUrl(): string | undefined {
@@ -160,8 +159,8 @@ function snapPortraitDataUrl(): string | undefined {
   rig.root.rotation.y = prevRot
   renderer.setSize(prevW, prevH, false)
   camera.aspect = prevW / Math.max(1, prevH)
-  camera.position.set(0, 1.05, 2.85)
-  camera.lookAt(0, 0.78, 0)
+  camera.position.set(0, 0.95, 4.0)
+  camera.lookAt(0, 0.82, 0)
   camera.updateProjectionMatrix()
   return url
 }
@@ -194,16 +193,14 @@ onMounted(() => {
 
   scene = new THREE.Scene()
   camera = new THREE.PerspectiveCamera(34, (host.clientWidth || 300) / (host.clientHeight || 360), 0.1, 30)
-  camera.position.set(0, 1.05, 2.85)
-  camera.lookAt(0, 0.78, 0)
+  camera.position.set(0, 0.95, 4.0)
+  camera.lookAt(0, 0.82, 0)
 
-  scene.add(new THREE.HemisphereLight(0xdff4ff, 0x3b5978, 1.1))
-  const key = new THREE.DirectionalLight(0xfff6e5, 1.35)
+  // the hall's own lights, so the preview looks like the character will in the hall
+  scene.add(new THREE.HemisphereLight(0xf0f7ff, 0xe3d2b8, 1.6))
+  const key = new THREE.DirectionalLight(0xfff0d6, 2.3)
   key.position.set(2.5, 4.5, 3.5)
   scene.add(key)
-  const rim = new THREE.DirectionalLight(0x7cd4ff, 0.6)
-  rim.position.set(-2.5, 2.5, -2.5)
-  scene.add(rim)
 
   rebuildPreview()
 
@@ -231,183 +228,70 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="cc-backdrop" role="dialog" aria-modal="true" aria-label="3D 館長創角與換裝" @click.self="emit('close')">
-    <section class="cc-modal">
-      <header class="cc-head">
-        <div>
-          <h2>✨ 3D 角色創角與換裝工坊</h2>
-          <p>自由打造專屬角色形象（拖曳可 360° 預覽）・儲存後自動同步至 3D 場景與左上角頭像！</p>
-        </div>
-        <button type="button" class="cc-close" aria-label="關閉" @click="emit('close')">✕</button>
-      </header>
-
-      <div class="cc-body">
-        <div class="cc-stage-wrap">
-          <div
-            ref="viewport"
-            class="cc-viewport"
-            @pointerdown="onStageDown"
-            @pointermove="onStageMove"
-            @pointerup="onStageUp"
-            @pointerleave="onStageUp"
-          ></div>
-          <div class="cc-anims">
-            <button v-for="a in ACTIONS" :key="a.id" type="button" :class="{ on: previewAction === a.id }" @click="previewAction = a.id">
-              {{ a.label }}
-            </button>
-          </div>
-        </div>
-
-        <div class="cc-form">
-          <label class="cc-row">
-            <span>🏛 水族館名稱</span>
-            <input v-model="aquariumName" type="text" maxlength="16" placeholder="輸入水族館名稱" />
-          </label>
-
-          <div class="cc-row">
-            <span>🎨 膚色</span>
-            <div class="cc-swatches">
-              <button v-for="c in SKIN_COLORS" :key="c" type="button" class="swatch" :style="{ background: c }" :class="{ on: cfg.skinColor === c }" @click="cfg.skinColor = c"></button>
-            </div>
-          </div>
-
-          <div class="cc-grid2">
-            <label class="cc-row">
-              <span>體型比例</span>
-              <select v-model="cfg.bodyType">
-                <option v-for="b in BODY_TYPES" :key="b.id" :value="b.id">{{ b.label }}</option>
-              </select>
-            </label>
-            <label class="cc-row">
-              <span>眼睛風格</span>
-              <select v-model="cfg.eyeStyle">
-                <option v-for="e in EYE_STYLES" :key="e.id" :value="e.id">{{ e.label }}</option>
-              </select>
-            </label>
-            <label class="cc-row">
-              <span>嘴巴表情</span>
-              <select v-model="cfg.mouthStyle">
-                <option v-for="m in MOUTH_STYLES" :key="m.id" :value="m.id">{{ m.label }}</option>
-              </select>
-            </label>
-            <label class="cc-row">
-              <span>髮型</span>
-              <select v-model="cfg.hairStyle">
-                <option v-for="h in HAIR_STYLES" :key="h.id" :value="h.id">{{ h.label }}</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="cc-grid2">
-            <label class="cc-row">
-              <span>髮色</span>
-              <input v-model="cfg.hairColor" type="color" />
-            </label>
-            <label class="cc-row">
-              <span>服裝主色</span>
-              <input v-model="cfg.shirtColor" type="color" />
-            </label>
-          </div>
-
-          <label class="cc-row">
-            <span>👔 服裝套裝</span>
-            <select v-model="cfg.outfitStyle">
-              <option v-for="o in OUTFITS" :key="o.id" :value="o.id">{{ o.label }}</option>
-            </select>
-          </label>
-
-          <div class="cc-grid2">
-            <label class="cc-row">
-              <span>👒 海洋頭飾</span>
-              <select v-model="cfg.hatStyle">
-                <option v-for="h in HATS" :key="h.id" :value="h.id">{{ h.label }}</option>
-              </select>
-            </label>
-            <label class="cc-row">
-              <span>🎒 手持道具</span>
-              <select v-model="cfg.prop">
-                <option v-for="p in PROPS" :key="p.id" :value="p.id">{{ p.label }}</option>
-              </select>
-            </label>
-            <label class="cc-row">
-              <span>👓 眼鏡</span>
-              <select v-model="cfg.glasses">
-                <option v-for="g in GLASSES" :key="g.id" :value="g.id">{{ g.label }}</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="cc-checks">
-            <label><input v-model="cfg.blush" type="checkbox" /> 腮紅</label>
-            <label><input v-model="cfg.freckles" type="checkbox" /> 雀斑</label>
-            <label><input v-model="cfg.mustache" type="checkbox" /> 小鬍子</label>
-          </div>
-
-          <div class="cc-footer">
-            <button type="button" class="btn-rand" @click="randomize">🎲 隨機外觀</button>
-            <button type="button" class="btn-save" @click="saveAndApply">✨ 儲存並套用</button>
-          </div>
+  <QPanel title="我的館長" width="50rem" @close="emit('close')">
+    <div class="cc-body">
+      <div class="cc-stage-wrap">
+        <div
+          ref="viewport"
+          class="cc-viewport"
+          @pointerdown="onStageDown"
+          @pointermove="onStageMove"
+          @pointerup="onStageUp"
+          @pointerleave="onStageUp"
+        ></div>
+        <div class="cc-anims">
+          <QButton v-for="a in ACTIONS" :key="a.id" :color="previewAction === a.id ? 'aqua' : 'cream'" :pressed="previewAction === a.id" @click="previewAction = a.id">
+            {{ a.label }}
+          </QButton>
         </div>
       </div>
-    </section>
-  </div>
+
+      <div class="cc-form">
+        <label class="cc-name">
+          <span>水族館名稱</span>
+          <input v-model="aquariumName" type="text" maxlength="16" placeholder="輸入水族館名稱" />
+        </label>
+
+        <QTabs v-model="tab" :tabs="CATEGORIES" label="外觀分類" />
+
+        <div class="cc-options">
+          <template v-if="tab === 'face'">
+            <div class="cc-swatches" aria-label="膚色">
+              <button v-for="c in SKIN_COLORS" :key="c" type="button" class="swatch" :style="{ background: c }" :class="{ on: cfg.skinColor === c }" :aria-pressed="cfg.skinColor === c" :aria-label="`膚色 ${c}`" @click="cfg.skinColor = c"></button>
+            </div>
+            <div class="cc-chips">
+              <QButton v-for="p in FACES" :key="p.id" :color="isOn(p) ? 'pink' : 'cream'" :pressed="isOn(p)" @click="choose(p)">{{ p.label }}</QButton>
+            </div>
+          </template>
+          <div v-else-if="tab === 'hair'" class="cc-chips">
+            <QButton v-for="p in HAIRS" :key="p.id" :color="isOn(p) ? 'pink' : 'cream'" :pressed="isOn(p)" @click="choose(p)">{{ p.label }}</QButton>
+          </div>
+          <div v-else-if="tab === 'hairColor'" class="cc-swatches big">
+            <button v-for="c in HAIR_COLORS" :key="c" type="button" class="swatch" :style="{ background: c }" :class="{ on: cfg.hairColor === c }" :aria-pressed="cfg.hairColor === c" :aria-label="`髮色 ${c}`" @click="cfg.hairColor = c"></button>
+          </div>
+          <div v-else-if="tab === 'outfit'" class="cc-chips">
+            <QButton v-for="p in OUTFITS" :key="p.id" :color="isOn(p) ? 'pink' : 'cream'" :pressed="isOn(p)" @click="choose(p)">{{ p.label }}</QButton>
+          </div>
+          <div v-else class="cc-chips">
+            <QButton v-for="p in EXTRAS" :key="p.id" :color="isOn(p) ? 'pink' : 'cream'" :pressed="isOn(p)" @click="choose(p)">{{ p.label }}</QButton>
+          </div>
+        </div>
+
+        <div class="cc-footer">
+          <QButton color="butter" @click="randomize">隨機外觀</QButton>
+          <QButton color="mint" class="cc-save" @click="saveAndApply">儲存並套用</QButton>
+        </div>
+      </div>
+    </div>
+  </QPanel>
 </template>
 
 <style scoped>
-.cc-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  background: rgba(4, 18, 32, 0.68);
-  backdrop-filter: blur(8px);
-  padding: 1rem;
-}
-.cc-modal {
-  width: min(52rem, 96vw);
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.1rem 1.25rem;
-  border-radius: 22px;
-  background: linear-gradient(155deg, rgba(11, 38, 64, 0.96), rgba(6, 22, 40, 0.97));
-  border: 1px solid rgba(118, 214, 255, 0.42);
-  box-shadow: 0 24px 60px rgba(0, 10, 24, 0.65);
-  color: #eaf7ff;
-  overflow: hidden;
-}
-.cc-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 0.75rem;
-}
-.cc-head h2 {
-  margin: 0;
-  font-size: 1.18rem;
-}
-.cc-head p {
-  margin: 0.2rem 0 0;
-  font-size: 0.8rem;
-  color: #98d2ee;
-}
-.cc-close {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  border: 1px solid rgba(130, 214, 255, 0.35);
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  cursor: pointer;
-}
 .cc-body {
   display: grid;
   grid-template-columns: 1fr 1.15fr;
   gap: 1rem;
   min-height: 0;
-  overflow-y: auto;
 }
 @media (max-width: 720px) {
   .cc-body {
@@ -421,116 +305,87 @@ onBeforeUnmount(() => {
 }
 .cc-viewport {
   height: 21rem;
-  border-radius: 16px;
-  background: radial-gradient(circle at 50% 35%, rgba(56, 168, 232, 0.28), rgba(7, 25, 44, 0.82));
-  border: 1px solid rgba(118, 214, 255, 0.28);
+  border-radius: var(--q-radius-sm);
+  border: var(--q-stroke) solid var(--q-line);
+  background: radial-gradient(circle at 50% 38%, #ffffff, var(--q-aqua) 120%);
   cursor: grab;
   overflow: hidden;
 }
 .cc-viewport:active {
   cursor: grabbing;
 }
-.cc-anims {
+.cc-anims,
+.cc-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
+  gap: 0.45rem;
 }
-.cc-anims button {
-  border: 1px solid rgba(130, 214, 255, 0.3);
-  background: rgba(255, 255, 255, 0.07);
-  color: #d7f1ff;
-  border-radius: 999px;
-  padding: 0.24rem 0.56rem;
-  font-size: 0.76rem;
-  cursor: pointer;
-}
-.cc-anims button.on {
-  background: linear-gradient(135deg, #27a8f0, #1675c4);
-  border-color: #82dcff;
-  color: #fff;
-  font-weight: 700;
+.cc-anims :deep(.q-btn),
+.cc-chips :deep(.q-btn) {
+  min-height: 2.2rem;
+  padding: 0.25rem 0.8rem;
+  font-size: 0.86rem;
 }
 .cc-form {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-  font-size: 0.84rem;
+  gap: 0.75rem;
+  color: var(--q-ink);
 }
-.cc-grid2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-}
-.cc-row {
+.cc-name {
   display: flex;
   flex-direction: column;
-  gap: 0.22rem;
+  gap: 0.25rem;
+  font-weight: 700;
+  font-size: 0.85rem;
 }
-.cc-row span {
-  font-size: 0.78rem;
-  color: #a9dcf4;
-}
-.cc-row input[type='text'],
-.cc-row select {
-  padding: 0.38rem 0.6rem;
-  border-radius: 10px;
-  border: 1px solid rgba(130, 214, 255, 0.32);
-  background: rgba(5, 20, 36, 0.8);
-  color: #eef9ff;
+.cc-name input {
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  border: var(--q-stroke) solid var(--q-line);
+  background: #fff;
+  color: var(--q-ink);
   font: inherit;
 }
-.cc-row input[type='color'] {
-  width: 100%;
-  height: 2rem;
-  border: 1px solid rgba(130, 214, 255, 0.32);
-  border-radius: 10px;
-  background: transparent;
-  cursor: pointer;
+.cc-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-height: 9rem;
 }
 .cc-swatches {
   display: flex;
-  gap: 0.45rem;
+  flex-wrap: wrap;
+  gap: 0.55rem;
 }
 .swatch {
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 2rem;
+  height: 2rem;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.35);
+  border: var(--q-stroke) solid var(--q-line);
   cursor: pointer;
+  transition: transform 0.3s var(--q-bounce);
+}
+.cc-swatches.big .swatch {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+.swatch:active {
+  transform: scale(0.9);
 }
 .swatch.on {
-  border-color: #ffd573;
-  box-shadow: 0 0 0 2px rgba(255, 213, 115, 0.4);
-}
-.cc-checks {
-  display: flex;
-  gap: 1rem;
-  font-size: 0.82rem;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5.5px var(--q-pink-deep);
+  transform: scale(1.08);
 }
 .cc-footer {
   margin-top: auto;
-  padding-top: 0.4rem;
   display: flex;
-  gap: 0.5rem;
+  gap: 0.6rem;
 }
-.btn-rand {
+.cc-footer :deep(.q-btn) {
   flex: 1;
-  border: 1px solid rgba(130, 214, 255, 0.38);
-  background: rgba(255, 255, 255, 0.08);
-  color: #e6f7ff;
-  border-radius: 999px;
-  padding: 0.5rem 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
 }
-.btn-save {
+.cc-footer :deep(.cc-save) {
   flex: 1.6;
-  border: 0;
-  background: linear-gradient(135deg, #27c6e0, #1482c8);
-  color: #fff;
-  border-radius: 999px;
-  padding: 0.5rem 1rem;
-  font-weight: 700;
-  cursor: pointer;
 }
 </style>

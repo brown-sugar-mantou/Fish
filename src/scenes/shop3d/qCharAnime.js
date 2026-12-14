@@ -1,10 +1,13 @@
 // 動畫風角色外觀：大眼臉部貼圖、貼臉眼皮、尖尾髮片、漸細肢段、賽璐璐著色、描邊與零件合併
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { getToonGradient } from './toonStyle'
 
-const ANIME_EYE = { dx: 80, cy: 282, hw: 36, hh: 45 }
-const OUTLINE_WIDTH = 0.0075
-const OUTLINE_COLOR = '#2b1d27'
+// Q版大眼：眼睛比原本大約 2 成，間距略寬
+const ANIME_EYE = { dx: 86, cy: 286, hw: 43, hh: 53 }
+// 描邊與 Q 版道具同色（toonStyle.ts 的深藍墨線），寬度配合大頭身加粗
+const OUTLINE_WIDTH = 0.0115
+const OUTLINE_COLOR = '#263f5b'
 const HEAD_CENTER = new THREE.Vector3(0, 0.295, 0)
 
 /** 動畫沒有驅動的零件才能合併；這些群組是關節邊界 */
@@ -192,7 +195,7 @@ export function createAnimeKit({ seg, shadeHex }) {
       })
     }
     const happyEye = (ex) =>
-      line(11, ink, () => {
+      line(13, ink, () => {
         ctx.moveTo(ex - 32, EY + 12)
         ctx.quadraticCurveTo(ex, EY - 30, ex + 32, EY + 12)
       })
@@ -203,14 +206,14 @@ export function createAnimeKit({ seg, shadeHex }) {
         case 'happy': happyEye(ex); break
         case 'wink': if (side === 1) happyEye(ex); else bigEye(ex, side); break
         case 'sleepy':
-          line(10, ink, () => {
+          line(12, ink, () => {
             ctx.moveTo(ex - 32, EY)
             ctx.quadraticCurveTo(ex, EY + 24, ex + 32, EY)
           })
           break
         case 'dot':
-          ell(ex, EY + 4, 19, 29, ink)
-          ell(ex - 6, EY - 8, 7, 9, '#ffffff')
+          ell(ex, EY + 4, 24, 34, ink)
+          ell(ex - 8, EY - 9, 9, 11, '#ffffff')
           break
         case 'cool': bigEye(ex, side, { lidDrop: 32 }); break
         case 'star': bigEye(ex, side, { star: true }); break
@@ -230,7 +233,7 @@ export function createAnimeKit({ seg, shadeHex }) {
       ctx.fill()
       ell(cx, my + 11, 9, 5, '#ff8f9e')
     } else if (cfg.mouthStyle === 'cat') {
-      line(5, mouthInk, () => {
+      line(6.5, mouthInk, () => {
         ctx.moveTo(cx - 20, my)
         ctx.quadraticCurveTo(cx - 10, my + 13, cx, my)
         ctx.quadraticCurveTo(cx + 10, my + 13, cx + 20, my)
@@ -238,19 +241,19 @@ export function createAnimeKit({ seg, shadeHex }) {
     } else if (cfg.mouthStyle === 'o_mouth') {
       ell(cx, my + 6, 8, 11, '#a8323f')
     } else if (cfg.mouthStyle === 'smirk') {
-      line(5, mouthInk, () => {
+      line(6.5, mouthInk, () => {
         ctx.moveTo(cx - 14, my + 4)
         ctx.quadraticCurveTo(cx + 6, my + 9, cx + 19, my - 6)
       })
     } else if (cfg.mouthStyle === 'calm') {
-      line(5, mouthInk, () => { ctx.moveTo(cx - 10, my + 2); ctx.lineTo(cx + 10, my + 2) })
+      line(6.5, mouthInk, () => { ctx.moveTo(cx - 10, my + 2); ctx.lineTo(cx + 10, my + 2) })
     } else if (cfg.mouthStyle === 'tiny') {
-      line(5, mouthInk, () => {
+      line(6.5, mouthInk, () => {
         ctx.moveTo(cx - 7, my + 1)
         ctx.quadraticCurveTo(cx, my + 9, cx + 7, my + 1)
       })
     } else {
-      line(5, mouthInk, () => {
+      line(6.5, mouthInk, () => {
         ctx.moveTo(cx - 15, my)
         ctx.quadraticCurveTo(cx, my + 12, cx + 15, my)
       })
@@ -330,7 +333,8 @@ export function createAnimeKit({ seg, shadeHex }) {
       const [a0, p0] = line[i - 1]
       const [a1, p1] = line[i]
       let p = p0 + ((p1 - p0) * (a - a0)) / (a1 - a0)
-      if (a > 105) p += Math.abs((((az / 20) % 2) + 2) % 2 - 1) * jag
+      // 後腦的髮尾做成圓弧波浪，不要鋸齒尖角
+      if (a > 105) p += (0.5 - 0.5 * Math.cos((az / 20) * Math.PI)) * jag
       return p
     }
     const cols = seg(72, 36)
@@ -352,7 +356,7 @@ export function createAnimeKit({ seg, shadeHex }) {
   // 扁平、尾端收尖的髮束
   function createHairClump(points, width, thick) {
     const curve = new THREE.CatmullRomCurve3(points)
-    const rows = seg(14, 8)
+    const rows = Math.max(7, seg(14, 8))
     const cols = seg(10, 6)
     const pos = []
     for (let i = 0; i <= rows; i++) {
@@ -363,8 +367,10 @@ export function createAnimeKit({ seg, shadeHex }) {
       out.addScaledVector(tan, -out.dot(tan)).normalize()
       const side = new THREE.Vector3().crossVectors(tan, out)
       const grow = t < 0.2 ? 0.75 + t * 1.25 : 1
-      const w = width * Math.max(0.025, Math.pow(1 - t, 0.62)) * grow
-      const h = thick * Math.max(0.05, Math.pow(1 - t, 0.5))
+      // Q版髮束：粗細一致到最後再收成圓頭，不收尖
+      const tip = t < 0.7 ? 1 - t * 0.2 : 0.86 * (0.5 + 0.5 * Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.7) / 0.3, 2))))
+      const w = width * Math.max(0.06, tip) * grow * 1.08
+      const h = thick * Math.max(0.12, tip) * 1.1
       for (let j = 0; j <= cols; j++) {
         const a = (j / cols) * Math.PI * 2
         const v = p.clone().addScaledVector(side, Math.cos(a) * w).addScaledVector(out, Math.sin(a) * h)
@@ -389,7 +395,8 @@ export function createAnimeKit({ seg, shadeHex }) {
     const vec = (p) => new THREE.Vector3(...p)
     const lock = (spec, w, h = 0.024) => add(createHairClump(spec.map(at), w, h))
     const free = (pts, w, h) => add(createHairClump(pts.map(vec), w, h))
-    const fringe = (list, w) => list.forEach(([az, tip]) => lock([[az * 0.45, 16, 1.06], [az * 0.82, 47, 1.15], [az * 1.02 + 3, tip, 1.115]], w))
+    // 瀏海束加寬互相重疊，圓頭連成波浪邊，不會一根根尖尖的
+    const fringe = (list, w) => list.forEach(([az, tip]) => lock([[az * 0.45, 16, 1.06], [az * 0.82, 47, 1.15], [az * 1.02 + 3, tip, 1.115]], w * 1.4))
     const sideLocks = (low, w) => {
       for (const k of [-1, 1]) lock([[k * 52, 40, 1.07], [k * 68, 68, 1.14], [k * 69, low - 22, 1.13], [k * 62, low, 1.075]], w, 0.02)
     }
@@ -478,33 +485,86 @@ export function createAnimeKit({ seg, shadeHex }) {
   return { createFaceTexture, createEyelid, buildHair, createLimbGeometry }
 }
 
-let toonRamp = null
+// 和 Q 版道具同一條 4 階 toon 漸層（toonStyle.ts），角色和道具的明暗才會是同一套
 function getToonRamp() {
-  if (toonRamp) return toonRamp
-  // 暗面略帶紫灰，亮暗交界清楚
-  const shade = [170, 156, 186, 255]
-  const lit = [255, 255, 255, 255]
-  const data = new Uint8Array([...shade, ...shade, 178, 164, 192, 255, ...lit, ...lit])
-  toonRamp = new THREE.DataTexture(data, 5, 1, THREE.RGBAFormat)
-  toonRamp.minFilter = THREE.NearestFilter
-  toonRamp.magFilter = THREE.NearestFilter
-  toonRamp.generateMipmaps = false
-  toonRamp.needsUpdate = true
-  return toonRamp
+  return getToonGradient(THREE)
+}
+
+/**
+ * 角色用的糖果色盤：取自 Q 版道具的主色（qify.js 的 base/accent/metal/led/stone），再補幾個深一點的顏色，
+ * 讓制服、牛仔褲這類深色衣服仍然認得出來。
+ */
+const CANDY = [
+  '#ff7f9e', '#ff9db5', '#f0606e', '#ff8a7a', '#ffa77a', '#ffc94d', '#ffe08a', '#fff1d6', '#fbf7f0',
+  '#7ccf6e', '#4fae7a', '#4fd8c4', '#5ec4ef', '#8fd6f5', '#6f9cf0', '#5b86c9', '#3f5f9e', '#b59cf0',
+  '#9a7bd8', '#d9a0e6', '#a8745a', '#c99a74', '#5a6478', '#9aa6b8',
+].map((hex) => new THREE.Color(hex))
+
+const CANDY_HSL = CANDY.map((c) => {
+  const hsl = { h: 0, s: 0, l: 0 }
+  c.getHSL(hsl, THREE.SRGBColorSpace)
+  return { c, ...hsl }
+})
+
+/**
+ * 糖果色：把任何顏色換成色盤裡最接近的一色。有彩色先比色相、再比深淺（深綠帽子會變成森林綠而不是灰），
+ * 無彩色（黑白灰）只在灰階色裡挑，角色和道具才會像同一盒糖果。
+ * @param {string} hex
+ */
+export function candyHex(hex) {
+  const hsl = { h: 0, s: 0, l: 0 }
+  new THREE.Color(hex).getHSL(hsl, THREE.SRGBColorSpace)
+  const grey = hsl.s < 0.14 || hsl.l < 0.08 || hsl.l > 0.96
+  let best = CANDY_HSL[0], bestD = Infinity
+  for (const p of CANDY_HSL) {
+    const pGrey = p.s < 0.2
+    if (grey !== pGrey) continue
+    const dh = Math.min(Math.abs(p.h - hsl.h), 1 - Math.abs(p.h - hsl.h))
+    const d = grey ? Math.abs(p.l - hsl.l) : 5 * dh + 1.2 * Math.abs(p.l - hsl.l) + 0.4 * Math.abs(p.s - hsl.s)
+    if (d < bestD) { bestD = d; best = p }
+  }
+  return '#' + best.c.getHexString()
+}
+
+/**
+ * 髮色：保留色相與深淺順序，但不要黑到吃掉描邊、也不要螢光。
+ * @param {string} hex
+ */
+export function candyHairHex(hex) {
+  const c = new THREE.Color(hex)
+  const hsl = { h: 0, s: 0, l: 0 }
+  c.getHSL(hsl, THREE.SRGBColorSpace)
+  hsl.l = Math.min(0.72, Math.max(0.3, hsl.l * 0.75 + 0.15))
+  hsl.s = hsl.s < 0.08 ? hsl.s : Math.min(0.8, Math.max(0.42, hsl.s))
+  c.setHSL(hsl.h, hsl.s, hsl.l, THREE.SRGBColorSpace)
+  return '#' + c.getHexString(THREE.SRGBColorSpace)
 }
 
 function toToon(m) {
   if (!m.isMeshStandardMaterial) return m
   // 單色布料貼圖改用材質顏色，之後才能合併
   const flat = m.map?.userData.flatColor
+  let color = flat ? new THREE.Color(flat) : m.color.clone()
+  // 皮膚、臉、頭髮已有自己的配色；其他小零件（相機、鞋帶、徽章…）一律換成糖果色
+  if (!m.userData.keepColor && !(m.map && !flat)) color = new THREE.Color(candyHex('#' + color.getHexString()))
   return new THREE.MeshToonMaterial({
-    color: flat ? new THREE.Color(flat) : m.color.clone(),
+    color,
     map: flat ? null : m.map,
     gradientMap: getToonRamp(),
     transparent: m.transparent,
     opacity: m.opacity,
     side: m.side,
   })
+}
+
+let sharedOutline = null
+/** 所有角色共用一個描邊材質（角色釋放時不能把它釋放掉） */
+function getOutlineMaterial() {
+  if (!sharedOutline) {
+    sharedOutline = new THREE.MeshBasicMaterial({ color: OUTLINE_COLOR, side: THREE.BackSide })
+    sharedOutline.userData.shared = true
+  }
+  return sharedOutline
 }
 
 // 背面外擴描邊：依平均法線把複製的網格推大一圈
@@ -541,7 +601,7 @@ export function applyAnimeStyle(root, withOutline = true) {
   const converted = new Map()
   const meshes = []
   root.traverse((o) => { if (o.isMesh) meshes.push(o) })
-  const outlineMat = withOutline ? new THREE.MeshBasicMaterial({ color: OUTLINE_COLOR, side: THREE.BackSide }) : null
+  const outlineMat = withOutline ? getOutlineMaterial() : null
   for (const mesh of meshes) {
     const m = mesh.material
     if (!converted.has(m)) converted.set(m, toToon(m))

@@ -2,24 +2,11 @@ import { CHARM_CAP, furnitureById, type PlacedFurniture } from '../../data/furni
 import { moveToward, type Point2 } from './layout'
 import { facingAfter } from './walk'
 
-/** Characters (under public/assets/characters) that walk around the hall as visitors. */
-export const VISITOR_FILES: string[] = [
-  'customer_collector.webp',
-  'customer_dessert.webp',
-  'customer_photographer.webp',
-  'customer_professor.webp',
-  'customer_scaper.webp',
-  'visitor_boy.webp',
-  'visitor_grandma.webp',
-  'visitor_schoolgirl.webp',
-  'visitor_tourist.webp',
-  'visitor_kid.webp',
-  'visitor_worker.webp',
-  'visitor_grandpa.webp',
-  'visitor_artist.webp',
-  'visitor_guide.webp',
-  'visitor_diver_fan.webp',
-]
+/**
+ * One label per visitor slot (the hall walks up to this many different visitors around). The visitors themselves are
+ * 3D Q characters built from QCharEngine's presets; the old 2D pictures these names once pointed to are gone.
+ */
+export const VISITOR_FILES: string[] = Array.from({ length: 15 }, (_, i) => `visitor_${String(i + 1).padStart(2, '0')}`)
 
 /** Places visitors like to stop: in front of each room, by the benches, around the plaza, near the shop. All must be in the open. */
 export const VISIT_SPOTS: readonly Point2[] = [

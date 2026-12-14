@@ -50,6 +50,8 @@ export interface QCharRig {
   actions: Record<string, THREE.AnimationAction>
   _currentAction: string | null
   _blinkTimer: number
+  /** Give a short jelly squeeze (when tapped). */
+  poke(): void
   dispose(): void
 }
 

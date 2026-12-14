@@ -150,63 +150,92 @@ export function pickVisitorLine(pos: Point2, atShop: boolean = false): string {
   return pick('daily')
 }
 
-/** Render a crisp frosted-white rounded speech bubble with an ocean-blue border and bottom pointer to a CanvasTexture. */
+/** The Q-style UI font (src/ui/theme/q.css), with the system fallbacks. */
+const Q_FONT = '"Huninn", "jf open 粉圓", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif'
+/** The ink outline the toon models and the Q UI share. */
+const Q_LINE = '#263f5b'
+
+/**
+ * A chubby Q sticker speech bubble: a cream capsule with the ink outline and a white sticker rim, a round little
+ * tail, in the rounded UI font. Same look as the Q UI's toasts and the visitors' emote bubbles.
+ */
 export function createSpeechTexture(T: typeof THREE_NS, text: string): { texture: THREE_NS.CanvasTexture; aspect: number } {
   const c = document.createElement('canvas')
   const ctx = c.getContext('2d')!
-  const font = '600 28px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif'
+  const font = `700 28px ${Q_FONT}`
   ctx.font = font
-  const padX = 28
-  const tailH = 14
+  const padX = 30
+  const tailH = 16
+  const rim = 7
   const textW = Math.ceil(ctx.measureText(text).width)
-  const boxW = Math.max(120, textW + padX * 2)
-  const boxH = 56
-  c.width = boxW + 12
-  c.height = boxH + tailH + 12
+  const boxW = Math.max(110, textW + padX * 2)
+  const boxH = 58
+  c.width = boxW + rim * 2 + 4
+  c.height = boxH + tailH + rim * 2 + 6
+
+  const x = rim + 2
+  const y = rim + 1
+  const r = boxH / 2
+  const midX = c.width / 2
+  const shape = () => {
+    ctx.beginPath()
+    ctx.moveTo(x + r, y)
+    ctx.lineTo(x + boxW - r, y)
+    ctx.arc(x + boxW - r, y + r, r, -Math.PI / 2, Math.PI / 2)
+    ctx.lineTo(midX + 13, y + boxH)
+    // a round little tail
+    ctx.quadraticCurveTo(midX + 6, y + boxH + tailH * 0.55, midX + 1, y + boxH + tailH)
+    ctx.quadraticCurveTo(midX - 4, y + boxH + tailH * 0.5, midX - 11, y + boxH)
+    ctx.lineTo(x + r, y + boxH)
+    ctx.arc(x + r, y + r, r, Math.PI / 2, Math.PI * 1.5)
+    ctx.closePath()
+  }
+
+  ctx.lineJoin = 'round'
+  // white sticker rim with a soft shadow, then the cream fill and the ink line
+  ctx.save()
+  ctx.shadowColor = 'rgba(38, 63, 91, 0.25)'
+  ctx.shadowBlur = 8
+  ctx.shadowOffsetY = 3
+  shape()
+  ctx.lineWidth = rim * 2
+  ctx.strokeStyle = '#ffffff'
+  ctx.stroke()
+  ctx.restore()
+  shape()
+  ctx.fillStyle = '#fffaf0'
+  ctx.fill()
+  ctx.lineWidth = 3.5
+  ctx.strokeStyle = Q_LINE
+  ctx.stroke()
 
   ctx.font = font
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-
-  const x = 6
-  const y = 4
-  const r = 18
-  const midX = c.width / 2
-
-  // drop shadow
-  ctx.save()
-  ctx.shadowColor = 'rgba(8, 36, 62, 0.28)'
-  ctx.shadowBlur = 10
-  ctx.shadowOffsetY = 4
-
-  // rounded bubble + bottom pointer triangle
-  ctx.beginPath()
-  ctx.moveTo(x + r, y)
-  ctx.lineTo(x + boxW - r, y)
-  ctx.quadraticCurveTo(x + boxW, y, x + boxW, y + r)
-  ctx.lineTo(x + boxW, y + boxH - r)
-  ctx.quadraticCurveTo(x + boxW, y + boxH, x + boxW - r, y + boxH)
-  ctx.lineTo(midX + 10, y + boxH)
-  ctx.lineTo(midX, y + boxH + tailH)
-  ctx.lineTo(midX - 10, y + boxH)
-  ctx.lineTo(x + r, y + boxH)
-  ctx.quadraticCurveTo(x, y + boxH, x, y + boxH - r)
-  ctx.lineTo(x, y + r)
-  ctx.quadraticCurveTo(x, y, x + r, y)
-  ctx.closePath()
-
-  ctx.fillStyle = 'rgba(250, 254, 255, 0.94)'
-  ctx.fill()
-  ctx.restore()
-
-  ctx.lineWidth = 3
-  ctx.strokeStyle = 'rgba(30, 144, 200, 0.72)'
-  ctx.stroke()
-
-  ctx.fillStyle = '#0f3047'
-  ctx.fillText(text, midX, y + boxH / 2 + 1)
+  ctx.fillStyle = '#24445c'
+  ctx.fillText(text, midX, y + boxH / 2 + 2)
 
   const texture = new T.CanvasTexture(c)
   texture.colorSpace = T.SRGBColorSpace
   return { texture, aspect: c.width / c.height }
+}
+
+/** A round Q sticker with one emoji in it (the visitors' mood bubbles). */
+export function drawEmoteBubble(ctx: CanvasRenderingContext2D, size: number, emoji: string): void {
+  const m = size / 2
+  const r = size / 2 - 7
+  ctx.beginPath()
+  ctx.arc(m, m, r, 0, Math.PI * 2)
+  ctx.lineWidth = 10
+  ctx.strokeStyle = '#ffffff'
+  ctx.stroke()
+  ctx.fillStyle = '#fffaf0'
+  ctx.fill()
+  ctx.lineWidth = 3.5
+  ctx.strokeStyle = Q_LINE
+  ctx.stroke()
+  ctx.font = `${Math.round(size * 0.5)}px sans-serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(emoji, m, m + size * 0.04)
 }

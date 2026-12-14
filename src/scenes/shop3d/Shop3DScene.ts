@@ -5,8 +5,7 @@ import { SPECIES } from '../../data/species'
 import type { Zone } from '../../data/types'
 import type { Game } from '../../game/game'
 import type { Scene } from '../types'
-import { createBillboard, type Billboard } from './billboard'
-import { CharacterSprite } from './characterSprite'
+import { buildQPenguin, type QPenguin } from './qPenguin'
 import { RIPPLE_MS, cursorCss, rippleAt } from '../../ui/cursors'
 import {
   CAM_DIR,
@@ -54,7 +53,6 @@ import { furnitureById, isCuteModel } from '../../data/furniture'
 import { CHARM_CAP, TUNNEL } from '../../data/furniture'
 import { charmOf } from '../../game/furniture'
 import { readyCoinsByZone } from '../../game/hints'
-import { outfitKey, outfitsFor } from '../../data/outfits'
 import {
   EMOTES, ENTRANCE, RUSH_EXTRA, SHOP_SPOT_INDEX, TIP_SPOT_INDEXES, VISITOR_COUNT, VISITOR_FILES, VISIT_SPOTS, charmLevel, seatSpots, visitSpots, visitorCount,
   createVisitor, rushActive, saleAmount, saleDue, stepVisitor, tipDue, type Visitor, type VisitorControl,
@@ -64,7 +62,7 @@ import { facingAfter, findPath, isFree, settle, slideMove } from './walk'
 type THREE = typeof THREE_NS
 
 /** What the 3D hall needs from the page around it. */
-import { createSpeechTexture, pickVisitorLine } from './visitorSpeech'
+import { createSpeechTexture, drawEmoteBubble, pickVisitorLine } from './visitorSpeech'
 import { describePropInteraction, runPropInteraction } from './propInteract'
 import { QCharEngine, type QCharAction, type QCharRig } from './qCharEngine'
 import { groundCharacter, refreshShadows, useStaticShadows } from './staticShadows'
@@ -102,14 +100,12 @@ const REACH = 2.2
 const CURSOR_HAND = cursorCss('hand')
 const CURSOR_GRABBING = cursorCss('grabbing')
 const CURSOR_BUILD = cursorCss('build')
-const KEEPER_HEIGHT = { full: 1.25, legacy: 0.95 }
-const PENGUIN_HEIGHT = { full: 1.25, legacy: 0.85 }
-const PENGUIN_AT: Point2 = { x: SHOP.x, z: SHOP.z - 0.55 }
+/** The penguin shopkeeper stands on a little stool behind the counter, beside the register, so it can see over. */
+const PENGUIN_AT: Point2 = { x: SHOP.x - 0.5, z: SHOP.z - 0.75 }
+const PENGUIN_STOOL = 0.34
 const BIG_TANK_FISH = 6
 const VISITOR_SPEED = 1.3
-const DEFAULT_KEEPER = 'keeper_01'
 const TAP_SLOP_PX = 8
-const WARM = 0xfff1e2 // multiplied into the 2D characters so they sit in the room's light
 
 interface Runtime {
   T: THREE
@@ -117,12 +113,10 @@ interface Runtime {
   scene: THREE_NS.Scene
   camera: THREE_NS.PerspectiveCamera
   raycaster: THREE_NS.Raycaster
-  keeper: Billboard
   keeper3d: QCharRig
-  keeperSprite: CharacterSprite
   keeperSpeech: THREE_NS.Sprite
-  penguinSprite: CharacterSprite
-  billboards: Billboard[]
+  /** The 3D Q penguin behind the shop counter. */
+  penguin: QPenguin
   hitBoxes: THREE_NS.Mesh[]
   /** The ring that shows where a tap sent the keeper. */
   ripple: THREE_NS.Mesh
@@ -191,7 +185,6 @@ export class Shop3DScene implements Scene {
   /** How much of the walking motion the keeper shows now (eases in and out). */
   private keeperAmp = 0
   private facing: 1 | -1 = 1
-  private avatarShown: string | null = null
   private camTarget: Point2 = { ...INITIAL_TARGET }
   private camDist: number = CAM_LIMITS.initialDist
   private camYaw = Math.atan2(CAM_DIR.x, CAM_DIR.z)
@@ -356,7 +349,7 @@ export class Shop3DScene implements Scene {
         r.swarm.dispose()
         r.bubbles.dispose()
       })
-      rt.billboards.forEach((b) => b.dispose())
+      rt.penguin.dispose()
       rt.scene.traverse((o) => {
         const m = o as THREE_NS.Mesh
         m.geometry?.dispose()
@@ -693,9 +686,6 @@ export class Shop3DScene implements Scene {
     scene.add(gateSign)
 
     const textures = new Map<string, THREE_NS.Texture>()
-    const keeper = createBillboard(T, { tint: WARM, shadow: 0.28 })
-    const penguin = createBillboard(T, { tint: WARM, shadow: 0.25 })
-    const load = (f: string, ok: (t: THREE_NS.Texture) => void, err?: () => void) => this.texture(rt, f, ok, err)
     const marketOpen = this.game.save.market
     const keeperSpeech = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false }))
     keeperSpeech.visible = false
@@ -706,16 +696,12 @@ export class Shop3DScene implements Scene {
     keeper3d.root.position.set(this.pos.x, groundHeight(this.pos.x, this.pos.z), this.pos.z)
     groundCharacter(T, keeper3d.root)
     scene.add(keeper3d.root)
-    keeper.root.visible = false
     const rt: Runtime = {
       T, renderer, scene, camera,
       raycaster: new T.Raycaster(),
-      keeper,
       keeper3d,
-      keeperSprite: new CharacterSprite(keeper, KEEPER_HEIGHT, load),
       keeperSpeech,
-      penguinSprite: new CharacterSprite(penguin, PENGUIN_HEIGHT, load),
-      billboards: [],
+      penguin: buildQPenguin(T, { stool: PENGUIN_STOOL }),
       hitBoxes: [],
       ripple,
       swarms: [],
@@ -759,7 +745,6 @@ export class Shop3DScene implements Scene {
       tmpCamDir: new T.Vector3(CAM_DIR.x, CAM_DIR.y, CAM_DIR.z).normalize(),
       tmpCamLook: new T.Vector3(),
     }
-    rt.billboards.push(rt.keeper)
 
     // the shop: walls and porthole made of the hall's own wall materials (floor: the lobby tile under it)
     scene.add(buildShopRoom(T, materialsByName(world.values())))
@@ -821,10 +806,9 @@ export class Shop3DScene implements Scene {
     }
 
     // people
-    penguin.root.position.set(PENGUIN_AT.x, 0, PENGUIN_AT.z)
-    penguin.root.visible = false
-    rt.billboards.push(penguin)
-    scene.add(penguin.root, rt.keeper.root)
+    rt.penguin.root.position.set(PENGUIN_AT.x, 0, PENGUIN_AT.z)
+    groundCharacter(T, rt.penguin.root)
+    scene.add(rt.penguin.root)
 
     // visitors strolling about
     // (the extra ones only come in during a rush)
@@ -876,10 +860,8 @@ export class Shop3DScene implements Scene {
         leaving: false,
       })
     })
-    rt.penguinSprite.setKey('helper_penguin')
 
     this.rt = rt
-    this.syncKeeperAvatar()
     this.syncFish()
     this.syncTunnel()
     this.syncFurniture()
@@ -1031,14 +1013,7 @@ export class Shop3DScene implements Scene {
     const c = document.createElement('canvas')
     c.width = c.height = 96
     const ctx = c.getContext('2d')!
-    ctx.fillStyle = 'rgba(255,255,255,0.92)'
-    ctx.beginPath()
-    ctx.arc(48, 48, 44, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.font = '52px sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(emoji, 48, 52)
+    drawEmoteBubble(ctx, 96, emoji)
     const tex = new rt.T.CanvasTexture(c)
     tex.colorSpace = rt.T.SRGBColorSpace
     rt.textures.set(key, tex)
@@ -1083,20 +1058,6 @@ export class Shop3DScene implements Scene {
         for (const cb of queue) cb.err?.()
       },
     )
-  }
-
-  /** Keep the keeper's picture in step with the save (the player may pick one while the hall is showing). */
-  private syncKeeperAvatar(): void {
-    const rt = this.rt
-    if (!rt) return
-    const { avatar, outfit } = this.game.save.player
-    const base = avatar ?? DEFAULT_KEEPER
-    const wanted = outfit && outfitsFor(base).some((o) => o.id === outfit) ? outfitKey(base, outfit) : base
-    if (wanted === this.avatarShown) return
-    this.avatarShown = wanted
-    // an outfit picture that fails to load falls back to the plain keeper
-    const fallbacks = [base, DEFAULT_KEEPER].filter((k, i, all) => k !== wanted && all.indexOf(k) === i)
-    rt.keeperSprite.setKey(wanted, fallbacks)
   }
 
   /** Take the fences down (or put them up) when the saved state of the market changes, and say so. */
@@ -1562,6 +1523,7 @@ export class Shop3DScene implements Scene {
   private chatWithVisitor(v: Runtime['visitors'][number]): void {
     const rt = this.rt
     if (!rt) return
+    v.rig3d?.poke() // a Q squeeze when tapped
     const line = pickVisitorLine(v.state.pos, false)
     const { texture, aspect } = createSpeechTexture(rt.T, line)
     const oldMap = v.speech.material.map
@@ -1887,6 +1849,7 @@ export class Shop3DScene implements Scene {
           if (action?.kind === 'say') this.hooks.say(action.text)
           else if (action?.kind === 'tunnel') this.hooks.say(tunnelNote(this.game.save.tunnel))
           else if (action) {
+            if (action.kind === 'shop') rt.penguin.wave() // the penguin shopkeeper greets the keeper
             this.hooks.act(action)
             if (this.rt !== rt) return // the action switched scenes and this one was torn down
           }
@@ -1905,7 +1868,6 @@ export class Shop3DScene implements Scene {
     }
     this.keeperAmp = settle(this.keeperAmp, moving, dt)
     const ky = this.sitting ? this.sitting.y : groundHeight(this.pos.x, this.pos.z)
-    rt.keeper.root.position.set(this.pos.x, ky, this.pos.z)
     rt.keeper3d.root.position.set(this.pos.x, this.sitting ? ky - 0.12 : ky, this.pos.z)
     const kDiff = ((this.keeperYaw - rt.keeper3d.root.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI
     rt.keeper3d.root.rotation.y += kDiff * Math.min(1, dtSec * 14)
@@ -1920,7 +1882,7 @@ export class Shop3DScene implements Scene {
     const keeperSpeaking = this.clock < this.keeperSpeechUntil && rt.keeperSpeech.material.map !== null
     rt.keeperSpeech.visible = keeperSpeaking
     if (keeperSpeaking) rt.keeperSpeech.position.set(this.pos.x, ky + 2.05, this.pos.z)
-    rt.penguinSprite.update(false, 0)
+    rt.penguin.update(this.clock, dtSec)
 
     this.syncRush(rt)
     this.syncCharm(rt)
@@ -2038,7 +2000,6 @@ export class Shop3DScene implements Scene {
     }
     if (now - this.lastSync > 700) {
       this.lastSync = now
-      this.syncKeeperAvatar()
       this.syncFish()
       this.syncLabels()
       this.syncMarket()
