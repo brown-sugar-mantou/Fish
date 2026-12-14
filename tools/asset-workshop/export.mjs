@@ -54,7 +54,7 @@ let manifest = { pack: 'q_workshop', source: 'tools/asset-workshop/original/v2_1
 try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) } catch { /* first run */ }
 const failures = []
 for (const m of todo) {
-  const opts = { recolor: m.recolor, accents: m.accents, thinFlat: m.thinFlat }
+  const opts = { recolor: m.recolor, accents: m.accents, thinFlat: m.thinFlat, q: m.q }
   const r = await page.evaluate(([code, variant, o]) => window.__qExport(code, variant, o), [m.code, m.variant ?? null, opts])
   const file = `public/assets/models/${m.id}.glb`
   writeFileSync(join(root, file), Buffer.from(r.b64, 'base64'))

@@ -16,7 +16,12 @@
     flatBelow: 0.04, // boxes thinner than this stay plain boxes
     roundSoft: 0.2, // corner radius cap for the workshop's bevelled boxes (m)
     roundBox: 0.12, // corner radius cap for plain boxes (m)
-    roundSegments: 2,
+    roundSegments: 3,
+    // smooth, puffy finish (batch 2D): rounded rims on cylinders, mochi-smooth rocks, no matchstick poles
+    cylSegments: 28,
+    sphereSegments: 16, // radial segments of a fat cylinder (thin ones get fewer)
+    minPole: 0.04, // tall posts thinner than this radius get this radius
+    smoothRocks: 3, // smoothing passes on lumpy rock / ice / blob shapes
     snapWithin: 0.06, // how close a colour must be to a palette colour to take it (weighted sRGB distance squared)
     cfg: { style: 'pastel', baseColor: '#5ec4ef', stoneColor: '#fff1d6', metalColor: '#ffc94d', accentColor: '#ff7f9e', ledColor: '#4fd8c4', ledPower: 0.8 },
   }
@@ -30,7 +35,7 @@
     const m = Math.min(w, h, d)
     if (m < Q.flatBelow) return new OrigBox(w, h, d) // a thin panel: rounding would not show, keep it 12 triangles
     const r = Math.max(0.006, Math.min(m * 0.49, cap))
-    return new THREE.RoundedBoxGeometry(w, h, d, m > 0.25 ? Q.roundSegments : 1, r)
+    return new THREE.RoundedBoxGeometry(w, h, d, m > 0.45 ? Q.roundSegments : m > 0.12 ? 2 : 1, r)
   }
   const bevelled = window.createBeveledBox
   const chamfered = window.createChamferOctBox
@@ -44,17 +49,17 @@
   // Fewer segments while a Q build runs: chunky shapes do not need the workshop's fine tessellation.
   const cap = (v, max, def) => Math.min(v === undefined ? def : v, max)
   const segmentCaps = {
-    CylinderGeometry: (a) => [a[0], a[1], a[2], cap(a[3], 12, 8), 1, a[5], a[6], a[7]],
-    ConeGeometry: (a) => [a[0], a[1], cap(a[2], 12, 8), 1, a[4], a[5], a[6]],
-    SphereGeometry: (a) => [a[0], cap(a[1], 12, 32), cap(a[2], 8, 16), a[3], a[4], a[5], a[6]],
-    IcosahedronGeometry: (a) => [a[0], cap(a[1], 2, 0)],
+    SphereGeometry: (a) => [a[0], cap(a[1], Q.sphereSegments, 32), cap(a[2], Math.round(Q.sphereSegments * 0.75), 16), a[3], a[4], a[5], a[6]],
+    ConeGeometry: (a) => [a[0], a[1], cap(a[2], 16, 8), 1, a[4], a[5], a[6]],
+    // blobs (rocks, foliage puffs) need enough facets to smooth into soft pebbles
+    IcosahedronGeometry: (a) => [a[0], Math.max(cap(a[1], 3, 0), (a[0] || 1) > 0.12 ? 3 : 2)],
     DodecahedronGeometry: (a) => [a[0], cap(a[1], 1, 0)],
     TorusGeometry: (a) => [a[0], a[1], cap(a[2], 5, 8), cap(a[3], 12, 6), a[4]],
     TubeGeometry: (a) => [a[0], cap(a[1], 8, 64), a[2], cap(a[3], 5, 8), a[4]],
     ExtrudeGeometry: (a) => [a[0], { ...(a[1] || {}), curveSegments: cap(a[1] && a[1].curveSegments, 3, 12), bevelSegments: cap(a[1] && a[1].bevelSegments, 1, 3), steps: cap(a[1] && a[1].steps, 4, 1) }],
     PlaneGeometry: (a) => [a[0], a[1], 1, 1],
     CircleGeometry: (a) => [a[0], cap(a[1], 16, 8), a[2], a[3]],
-    LatheGeometry: (a) => [a[0], cap(a[1], 12, 12), a[2], a[3]],
+    LatheGeometry: (a) => [a[0], cap(a[1], 32, 12), a[2], a[3]],
   }
   for (const [name, fix] of Object.entries(segmentCaps)) {
     const Orig = THREE[name]
@@ -62,6 +67,64 @@
     const Wrapped = function (...args) { return new Orig(...(qBuild ? fix(args) : args)) }
     Wrapped.prototype = Orig.prototype
     THREE[name] = Wrapped
+  }
+
+  /**
+   * A cylinder with soft rounded rims (a lathe of a rounded profile) instead of a sharp-edged tin can. Posts that are
+   * matchstick-thin get fattened to Q.minPole. Open or partial cylinders keep the plain shape.
+   */
+  const OrigCyl = THREE.CylinderGeometry
+  function roundedCylinder(rt = 1, rb = 1, h = 1, seg = 8, hs, open, t0, tl) {
+    if (open || (tl !== undefined && tl < Math.PI * 2 - 1e-3)) return new OrigCyl(rt, rb, h, Math.min(seg, Q.cylSegments), 1, open, t0, tl)
+    if (h > 0.25 && Math.max(rt, rb) < Q.minPole) { const k = Q.minPole / Math.max(rt, rb, 1e-3); rt *= k; rb *= k }
+    const big = Math.max(rt, rb)
+    if (big < 0.039) return new OrigCyl(rt, rb, h, 8, 1) // a rod: a rim would not show
+    const segs = big < 0.07 ? 10 : big < 0.15 ? 12 : big < 0.35 ? 18 : Q.cylSegments
+    const steps = big < 0.07 ? 1 : 3 // a thin post only needs its rim softened
+    const r = Math.max(0.004, Math.min(Math.min(rt, rb) * 0.45, h * 0.3, 0.07))
+    const pts = [new THREE.Vector2(0, -h / 2)]
+    const arc = (cx, cy, a0, a1) => { for (let i = 0; i <= steps; i++) { const a = a0 + ((a1 - a0) * i) / steps; pts.push(new THREE.Vector2(cx + Math.cos(a) * r, cy + Math.sin(a) * r)) } }
+    if (rb > r * 1.05) arc(rb - r, -h / 2 + r, -Math.PI / 2, 0); else pts.push(new THREE.Vector2(rb, -h / 2))
+    if (rt > r * 1.05) arc(rt - r, h / 2 - r, 0, Math.PI / 2); else pts.push(new THREE.Vector2(rt, h / 2))
+    pts.push(new THREE.Vector2(0, h / 2))
+    const g = new THREE.LatheGeometry(pts, segs)
+    g.type = 'CylinderGeometry'
+    return g
+  }
+  THREE.CylinderGeometry = function (...a) { return qBuild ? roundedCylinder(...a) : new OrigCyl(...a) }
+  THREE.CylinderGeometry.prototype = OrigCyl.prototype
+
+  /** Smooth a lumpy rock / ice block into a soft pebble: average each vertex with its neighbours, keep the flat base and size. */
+  function soften(g, passes) {
+    g.deleteAttribute('normal') // flat-shaded normals would keep every triangle apart
+    g = THREE.BufferGeometryUtils.mergeVertices(g, 1e-4)
+    const pos = g.attributes.position, n = pos.count, idx = g.index.array
+    const nb = Array.from({ length: n }, () => new Set())
+    for (let i = 0; i < idx.length; i += 3) for (let k = 0; k < 3; k++) { nb[idx[i + k]].add(idx[i + (k + 1) % 3]); nb[idx[i + k]].add(idx[i + (k + 2) % 3]) }
+    g.computeBoundingBox()
+    const before = g.boundingBox.clone(), minY = before.min.y
+    let p = Float32Array.from(pos.array)
+    for (let it = 0; it < passes; it++) {
+      const q = new Float32Array(p.length)
+      for (let v = 0; v < n; v++) {
+        let x = 0, y = 0, z = 0
+        for (const u of nb[v]) { x += p[u * 3]; y += p[u * 3 + 1]; z += p[u * 3 + 2] }
+        const c = nb[v].size || 1
+        q[v * 3] = p[v * 3] * 0.4 + (x / c) * 0.6
+        q[v * 3 + 1] = p[v * 3 + 1] - minY < 1e-3 ? p[v * 3 + 1] : p[v * 3 + 1] * 0.4 + (y / c) * 0.6
+        q[v * 3 + 2] = p[v * 3 + 2] * 0.4 + (z / c) * 0.6
+      }
+      p = q
+    }
+    pos.array.set(p); pos.needsUpdate = true
+    g.computeBoundingBox() // smoothing shrinks a shape: scale it back to its old box
+    const a = before, b = g.boundingBox, s = new THREE.Vector3(), t = new THREE.Vector3()
+    a.getSize(s); const sb = new THREE.Vector3(); b.getSize(sb)
+    g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2)
+    g.scale(s.x / Math.max(sb.x, 1e-4), s.y / Math.max(sb.y, 1e-4), s.z / Math.max(sb.z, 1e-4))
+    a.getCenter(t); g.translate(t.x, a.min.y, t.z)
+    g.deleteAttribute('normal'); g.computeVertexNormals()
+    return g
   }
 
   /** A workshop extrusion whose outline nearly fills its bounding rectangle is really a box: make it a rounded one. */
@@ -169,6 +232,11 @@
     return s.multiply(ws)
   }
   function buildQ(item, variant, opts = {}) {
+    const savedQ = { ...Q }
+    Object.assign(Q, opts.q || {}) // per-module tuning, e.g. { "cylSegments": 16 } to fit the budget
+    try { return buildQInner(item, variant, opts) } finally { Object.assign(Q, savedQ) }
+  }
+  function buildQInner(item, variant, opts) {
     recolor = opts.recolor || {}
     const saved = animHooks; animHooks = []
     qBuild = true
@@ -205,8 +273,12 @@
         g.boundingBox.getSize(sz); g.boundingBox.getCenter(c)
         g = roundedBox(sz.x, sz.y, sz.z, Q.roundSoft).translate(c.x, c.y, c.z)
       }
-      if (g.index) g = g.toNonIndexed()
       for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name)
+      if (Q.smoothRocks && /^(Icosahedron|Dodecahedron|Polyhedron|Octahedron)/.test(o.geometry.type)) g = soften(g, Q.smoothRocks)
+      else if (/^(Sphere|Lathe|Cylinder|Torus|Tube|Capsule)/.test(o.geometry.type)) { // curved: shade smooth across the seams
+        g.deleteAttribute('normal'); g = THREE.BufferGeometryUtils.mergeVertices(g, 1e-4); g.computeVertexNormals()
+      }
+      if (g.index) g = g.toNonIndexed()
       if (!g.attributes.normal) g.computeVertexNormals()
       if (Q.debug) Q.debug.push([o.geometry.type, g.attributes.position.count / 3, sorted.map((v) => v.toFixed(2)).join('x'), mk.key])
       g.clearGroups()

@@ -22,3 +22,6 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium npm run assets:q   # Playwright 找不�
     （`lift` 再抬高），或用 `y` 指定高度；另有 `size`、`color`、`turn`（度）、`lay`（平躺，例如海星）。
   - `thinFlat`：葉片很多的模組只留 N 片中的 1 片，壓面數。
 - 沒有厚度的葉片、海帶會雙面繪製並命名 `_flat`，展館不幫它們加描邊（否則背面朝鏡頭時會變成深藍色剪影）。
+  - `q`：覆寫這個模組的 Q 參數，例如 `{ "cylSegments": 16, "sphereSegments": 12 }` 壓面數。
+- 平滑修飾：圓柱一律做成圓潤邊的車削體（太細的立桿加粗到 `minPole`），石頭、冰塊這類凹凸球體會先平滑成軟糖石再上色，
+  曲面用平滑法線，避免低面數的稜角和尖刺。

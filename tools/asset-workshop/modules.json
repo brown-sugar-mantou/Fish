@@ -79,7 +79,8 @@
           "color": "coral_pink",
           "turn": 30
         }
-      ]
+      ],
+      "thinFlat": 2
     },
     {
       "code": "14_scenery_kelp_forest",
@@ -256,16 +257,19 @@
       "variant": "V1",
       "accents": [
         {
-          "kind": "star",
+          "kind": "bubbles",
           "at": [
-            0,
-            0
+            0.3,
+            0.3
           ],
-          "size": 0.31,
-          "color": "butter_yellow",
-          "turn": -30
+          "y": 0.25,
+          "size": 0.2
         }
-      ]
+      ],
+      "q": {
+        "cylSegments": 16,
+        "sphereSegments": 12
+      }
     },
     {
       "code": "23_furn_indoor_planter",
