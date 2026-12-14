@@ -53,8 +53,20 @@ const manifestPath = join(root, 'docs/manifests/q_workshop_manifest.json')
 let manifest = { pack: 'q_workshop', source: 'tools/asset-workshop/original/v2_1_3d_b62.html', assets: [] }
 try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) } catch { /* first run */ }
 const failures = []
+/** A module's Q overrides: its named presets (modules.json "presets") first, then its own "q". */
+const tweakOf = (m) => {
+  if (!m.preset && !m.q) return null
+  const out = {}
+  for (const name of [].concat(m.preset || [])) {
+    const p = cfg.presets?.[name]
+    if (!p) throw new Error(`${m.id}: no preset ${name}`)
+    Object.assign(out, p, { cfg: { ...out.cfg, ...p.cfg }, tone: { ...out.tone, ...p.tone } })
+  }
+  const q = m.q || {}
+  return { ...out, ...q, cfg: { ...out.cfg, ...q.cfg }, tone: { ...out.tone, ...q.tone } }
+}
 for (const m of todo) {
-  const r = await page.evaluate(([code, variant, tweak]) => window.__qExport(code, variant, tweak), [m.code, m.variant ?? null, m.q ?? null])
+  const r = await page.evaluate(([code, variant, tweak]) => window.__qExport(code, variant, tweak), [m.code, m.variant ?? null, tweakOf(m)])
   const file = `public/assets/models/${m.id}.glb`
   writeFileSync(join(root, file), Buffer.from(r.b64, 'base64'))
   const { b64, ...info } = r

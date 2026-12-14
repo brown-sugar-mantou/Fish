@@ -8,9 +8,9 @@
       "code": "06_amazon_mangrove",
       "variant": "D1",
       "name": "#06 亞馬遜紅樹林半水景缸",
-      "tris": 5730,
-      "meshes": 11,
-      "materials": 11,
+      "tris": 5802,
+      "meshes": 12,
+      "materials": 12,
       "min": [
         -1.225,
         0,
@@ -26,7 +26,7 @@
         1.806,
         1.15
       ],
-      "bytes": 169620
+      "bytes": 174280
     },
     {
       "id": "q_hex_atrium",
@@ -34,7 +34,7 @@
       "code": "04_hex_atrium",
       "variant": "D1",
       "name": "#04 六角建築中庭展缸",
-      "tris": 3018,
+      "tris": 3090,
       "meshes": 12,
       "materials": 12,
       "min": [
@@ -52,7 +52,7 @@
         1.837,
         1.3
       ],
-      "bytes": 123496
+      "bytes": 127304
     },
     {
       "id": "q_jellyfish_tower",
@@ -60,9 +60,9 @@
       "code": "03_jellyfish_tower",
       "variant": "D1",
       "name": "#03 深海圓柱水母發光塔",
-      "tris": 1564,
-      "meshes": 9,
-      "materials": 9,
+      "tris": 1868,
+      "meshes": 10,
+      "materials": 10,
       "min": [
         -0.65,
         0,
@@ -78,7 +78,7 @@
         2.017,
         1.3
       ],
-      "bytes": 47140
+      "bytes": 60516
     },
     {
       "id": "q_kuroshio_arc",
@@ -86,7 +86,7 @@
       "code": "02_kuroshio_arc",
       "variant": "D1",
       "name": "#02 黑潮弧形巨型大洋缸",
-      "tris": 3932,
+      "tris": 4176,
       "meshes": 12,
       "materials": 12,
       "min": [
@@ -104,7 +104,7 @@
         2.034,
         1.752
       ],
-      "bytes": 182664
+      "bytes": 195320
     },
     {
       "id": "q_penguin_glacier",
@@ -112,9 +112,9 @@
       "code": "05_penguin_glacier",
       "variant": "D1",
       "name": "#05 落地式巨型極地企鵝館",
-      "tris": 5914,
-      "meshes": 11,
-      "materials": 11,
+      "tris": 5974,
+      "meshes": 12,
+      "materials": 12,
       "min": [
         -2.83,
         0,
@@ -130,7 +130,7 @@
         3.29,
         3.26
       ],
-      "bytes": 217800
+      "bytes": 221948
     },
     {
       "id": "q_reef_tank",
@@ -190,7 +190,7 @@
       "code": "07_touch_pool",
       "variant": "D1",
       "name": "#07 潮間帶星沙觸摸池",
-      "tris": 3884,
+      "tris": 4256,
       "meshes": 12,
       "materials": 12,
       "min": [
@@ -208,7 +208,7 @@
         0.634,
         1.725
       ],
-      "bytes": 135624
+      "bytes": 145232
     },
     {
       "id": "q_tunnel_corner",
@@ -234,7 +234,7 @@
         1.578,
         2.451
       ],
-      "bytes": 107384
+      "bytes": 107272
     },
     {
       "id": "q_tunnel_straight",
@@ -242,7 +242,7 @@
       "code": "08_tunnel_straight",
       "variant": "D1",
       "name": "#08 海底隧道直線段",
-      "tris": 2220,
+      "tris": 2804,
       "meshes": 10,
       "materials": 10,
       "min": [
@@ -260,7 +260,7 @@
         1.578,
         2.403
       ],
-      "bytes": 69244
+      "bytes": 79740
     },
     {
       "id": "q_vending_machine",
@@ -294,7 +294,7 @@
       "code": "10_wall_built_in_tank",
       "variant": "D1",
       "name": "#10 牆面嵌入式全景魚缸",
-      "tris": 4852,
+      "tris": 4864,
       "meshes": 12,
       "materials": 12,
       "min": [
@@ -312,7 +312,7 @@
         2.46,
         0.948
       ],
-      "bytes": 150888
+      "bytes": 151528
     }
   ]
 }

@@ -17,6 +17,10 @@
     roundSoft: 0.2, // corner radius cap for the workshop's bevelled boxes (m)
     roundBox: 0.12, // corner radius cap for plain boxes (m)
     roundSegments: 2,
+    maxMaterials: 12, // fold the closest colours together above this many
+    segMax: 12, // most radial segments kept for cylinders, cones and spheres
+    sphereRings: 8,
+    tone: { satMin: 0.62, satMax: 0.88, lightMin: 0.58, lightMax: 0.74, lightBase: 0.45 }, // candy colour range (HSL, sRGB)
     icoDetail: 2, // most subdivisions kept for icosahedron blobs (rocks, ice, leaf clumps)
     tubeSegments: 8, // most lengthwise segments kept for tubes (roots, pipes)
     snapWithin: 0.06, // how close a colour must be to a palette colour to take it (weighted sRGB distance squared)
@@ -46,9 +50,9 @@
   // Fewer segments while a Q build runs: chunky shapes do not need the workshop's fine tessellation.
   const cap = (v, max, def) => Math.min(v === undefined ? def : v, max)
   const segmentCaps = {
-    CylinderGeometry: (a) => [a[0], a[1], a[2], cap(a[3], 12, 8), 1, a[5], a[6], a[7]],
-    ConeGeometry: (a) => [a[0], a[1], cap(a[2], 12, 8), 1, a[4], a[5], a[6]],
-    SphereGeometry: (a) => [a[0], cap(a[1], 12, 32), cap(a[2], 8, 16), a[3], a[4], a[5], a[6]],
+    CylinderGeometry: (a) => [a[0], a[1], a[2], cap(a[3], Q.segMax, 8), 1, a[5], a[6], a[7]],
+    ConeGeometry: (a) => [a[0], a[1], cap(a[2], Q.segMax, 8), 1, a[4], a[5], a[6]],
+    SphereGeometry: (a) => [a[0], cap(a[1], Q.segMax, 32), cap(a[2], Q.sphereRings, 16), a[3], a[4], a[5], a[6]],
     IcosahedronGeometry: (a) => [a[0], cap(a[1], Q.icoDetail, 0)],
     DodecahedronGeometry: (a) => [a[0], cap(a[1], 1, 0)],
     TorusGeometry: (a) => [a[0], a[1], cap(a[2], 5, 8), cap(a[3], 12, 6), a[4]],
@@ -56,7 +60,7 @@
     ExtrudeGeometry: (a) => [a[0], { ...(a[1] || {}), curveSegments: cap(a[1] && a[1].curveSegments, 3, 12), bevelSegments: cap(a[1] && a[1].bevelSegments, 1, 3), steps: cap(a[1] && a[1].steps, 4, 1) }],
     PlaneGeometry: (a) => [a[0], a[1], 1, 1],
     CircleGeometry: (a) => [a[0], cap(a[1], 16, 8), a[2], a[3]],
-    LatheGeometry: (a) => [a[0], cap(a[1], 12, 12), a[2], a[3]],
+    LatheGeometry: (a) => [a[0], cap(a[1], Q.segMax, 12), a[2], a[3]],
   }
   for (const [name, fix] of Object.entries(segmentCaps)) {
     const Orig = THREE[name]
@@ -100,7 +104,7 @@
     const c = linear.clone().convertLinearToSRGB()
     const hsl = {}; c.getHSL(hsl)
     if (hsl.s < 0.1) hsl.l = Math.min(0.93, Math.max(hsl.l, 0.8))
-    else { hsl.s = Math.min(0.88, Math.max(0.62, hsl.s * 1.1)); hsl.l = Math.min(0.74, Math.max(0.58, hsl.l * 0.35 + 0.45)) }
+    else { const t = Q.tone; hsl.s = Math.min(t.satMax, Math.max(t.satMin, hsl.s * 1.1)); hsl.l = Math.min(t.lightMax, Math.max(t.lightMin, hsl.l * 0.35 + t.lightBase)) }
     // snap to a small candy palette so a module ends up with a handful of materials
     c.setHSL(Math.round(hsl.h * 12) / 12, Math.round(hsl.s * 5) / 5, Math.round(hsl.l * 10) / 10)
     return c.convertSRGBToLinear()
@@ -236,6 +240,27 @@
     }
   }
 
+  /** Over Q.maxMaterials: fold the two closest plain colours together (glass and glowing parts stay) until it fits. */
+  function foldMaterials(groups) {
+    const plain = () => [...groups.entries()].filter(([, g]) => !g.mk.see && !g.mk.emissive)
+    while (groups.size > Q.maxMaterials) {
+      const list = plain()
+      if (list.length < 2) return
+      let best = null
+      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+        const a = list[i][1].mk.color.clone().convertLinearToSRGB(), b = list[j][1].mk.color.clone().convertLinearToSRGB()
+        const d = 2 * (a.r - b.r) ** 2 + 4 * (a.g - b.g) ** 2 + 3 * (a.b - b.b) ** 2
+        if (!best || d < best.d) best = { d, keep: list[i], drop: list[j] }
+      }
+      // the colour with more geometry wins
+      let [keep, drop] = [best.keep, best.drop]
+      const size = (g) => g.parts.reduce((n, p) => n + p.attributes.position.count, 0)
+      if (size(drop[1]) > size(keep[1])) [keep, drop] = [drop, keep]
+      keep[1].parts.push(...drop[1].parts)
+      groups.delete(drop[0])
+    }
+  }
+
   // ---- build, prune, merge ----
   function sizeOf(mesh) {
     mesh.geometry.computeBoundingBox()
@@ -287,6 +312,7 @@
       groups.get(mk.key).parts.push(g)
     })
     addAccents(groups)
+    foldMaterials(groups)
     const out = new THREE.Group()
     out.name = item.code
     let i = 0
@@ -325,7 +351,7 @@
     if (!item) throw new Error(`no module ${code}`)
     const v = variant || (item.variants || [{ code: 'D1' }])[0].code
     const keep = { ...Q }
-    Object.assign(Q, tweak || {}, tweak && tweak.cfg ? { cfg: { ...Q.cfg, ...tweak.cfg } } : {})
+    Object.assign(Q, tweak || {}, tweak && tweak.cfg ? { cfg: { ...Q.cfg, ...tweak.cfg } } : {}, tweak && tweak.tone ? { tone: { ...Q.tone, ...tweak.tone } } : {})
     let obj
     try { obj = buildQ(item, v) } finally { Object.assign(Q, keep) }
     const st = stats(obj)

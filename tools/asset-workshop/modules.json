@@ -9,6 +9,22 @@
       "bytes": 360000
     }
   },
+  "presets": {
+    "rich": {
+      "minDetail": 0.018,
+      "minThin": 0.01,
+      "roundSegments": 3,
+      "segMax": 16,
+      "sphereRings": 10,
+      "tone": {
+        "satMin": 0.45,
+        "satMax": 0.66,
+        "lightMin": 0.46,
+        "lightMax": 0.62,
+        "lightBase": 0.33
+      }
+    }
+  },
   "modules": [
     {
       "code": "01_reef_tank",
@@ -26,6 +42,7 @@
     {
       "code": "02_kuroshio_arc",
       "id": "q_kuroshio_arc",
+      "preset": "rich",
       "q": {
         "accents": [
           {
@@ -64,6 +81,7 @@
     {
       "code": "03_jellyfish_tower",
       "id": "q_jellyfish_tower",
+      "preset": "rich",
       "q": {
         "cfg": {
           "baseColor": "#f7a8c8"
@@ -95,6 +113,7 @@
     {
       "code": "04_hex_atrium",
       "id": "q_hex_atrium",
+      "preset": "rich",
       "q": {
         "cfg": {
           "baseColor": "#7fdcb5"
@@ -125,6 +144,7 @@
     {
       "code": "05_penguin_glacier",
       "id": "q_penguin_glacier",
+      "preset": "rich",
       "q": {
         "icoDetail": 1,
         "cfg": {
@@ -161,12 +181,14 @@
             "scale": 1.5,
             "color": "coral_pink"
           }
-        ]
+        ],
+        "roundSegments": 2
       }
     },
     {
       "code": "06_amazon_mangrove",
       "id": "q_amazon_mangrove",
+      "preset": "rich",
       "q": {
         "icoDetail": 1,
         "tubeSegments": 5,
@@ -192,12 +214,14 @@
               0.5
             ]
           }
-        ]
+        ],
+        "roundSegments": 2
       }
     },
     {
       "code": "07_touch_pool",
       "id": "q_touch_pool",
+      "preset": "rich",
       "q": {
         "cfg": {
           "baseColor": "#ff9e8a"
@@ -238,6 +262,7 @@
     {
       "code": "08_tunnel_straight",
       "id": "q_tunnel_straight",
+      "preset": "rich",
       "q": {
         "accents": [
           {
@@ -270,6 +295,7 @@
     {
       "code": "09_tunnel_corner",
       "id": "q_tunnel_corner",
+      "preset": "rich",
       "q": {
         "accents": [
           {
@@ -300,6 +326,7 @@
     {
       "code": "10_wall_built_in_tank",
       "id": "q_wall_tank",
+      "preset": "rich",
       "q": {
         "cfg": {
           "baseColor": "#ffd36e"
