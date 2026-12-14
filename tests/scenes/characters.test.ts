@@ -35,3 +35,9 @@ describe('walkFrame', () => {
     expect(walkFrame(1e9, 2)).toBeLessThan(2)
   })
 })
+
+describe('charFiles without walk pictures', () => {
+  it('asks for no walk frames for the penguin, which has only a standing picture', () => {
+    expect(charFiles('helper_penguin').walk).toEqual([])
+  })
+})
