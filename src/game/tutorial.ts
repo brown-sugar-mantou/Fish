@@ -38,8 +38,8 @@ export const TUTORIAL_STEPS: readonly TutorialStepDef[] = [
   {
     step: 4,
     title: '進入 2D 魚缸認識魚群',
-    desc: '館內已經有幾條可愛的小魚在等你囉！請點擊上方「2D 魚缸」按鈕進去看看牠們。',
-    actionHint: '點擊頂部「2D 魚缸」',
+    desc: '館內已經有幾條可愛的小魚在等你囉！點左下角的「地圖」，再點「淡水缸」進去看看牠們（之後也可以直接走到展間）。',
+    actionHint: '點左下角「地圖」→「淡水缸」',
     reward: 50,
     allow: ['tank2d'],
   },

@@ -8,6 +8,8 @@ import { describeStartupError } from './game/startup'
 import { LocalSaveStore, defaultStorage } from './storage/localStore'
 import { getTheme, themeToCssVars } from './theme/themeConfig'
 import { installCursors } from './ui/cursors'
+import '@fontsource/huninn/400.css'
+import './ui/theme/q.css'
 
 async function boot(): Promise<void> {
   const root = document.getElementById('app')

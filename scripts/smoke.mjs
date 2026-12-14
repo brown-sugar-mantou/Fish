@@ -183,7 +183,8 @@ try {
     await startStep(4)
     const hotbar = page.locator('.hotbar')
     if (await hotbar.isVisible().catch(() => false)) await hotbar.getByRole('button', { name: '完成' }).click()
-    await page.getByRole('button', { name: /魚缸/ }).first().click()
+    await page.getByRole('button', { name: /地圖/ }).click()
+    await page.getByRole('menu', { name: '地圖' }).getByRole('button', { name: '淡水缸' }).click()
     await claimStep(4)
   })
 
