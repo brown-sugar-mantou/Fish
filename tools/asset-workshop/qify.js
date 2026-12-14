@@ -17,6 +17,9 @@
     roundSoft: 0.2, // corner radius cap for the workshop's bevelled boxes (m)
     roundBox: 0.12, // corner radius cap for plain boxes (m)
     roundSegments: 2,
+    sphereSegments: [12, 8], // around, up
+    maxMaterials: 12, // colours closest to each other are folded together until a piece is within this
+    blueTo: null, // '#hex': the workshop is mostly navy, so a module can turn its blues into this hue instead
     snapWithin: 0.06, // how close a colour must be to a palette colour to take it (weighted sRGB distance squared)
     cfg: { style: 'pastel', baseColor: '#5ec4ef', stoneColor: '#fff1d6', metalColor: '#ffc94d', accentColor: '#ff7f9e', ledColor: '#4fd8c4', ledPower: 0.8 },
   }
@@ -46,7 +49,7 @@
   const segmentCaps = {
     CylinderGeometry: (a) => [a[0], a[1], a[2], cap(a[3], 12, 8), 1, a[5], a[6], a[7]],
     ConeGeometry: (a) => [a[0], a[1], cap(a[2], 12, 8), 1, a[4], a[5], a[6]],
-    SphereGeometry: (a) => [a[0], cap(a[1], 12, 32), cap(a[2], 8, 16), a[3], a[4], a[5], a[6]],
+    SphereGeometry: (a) => [a[0], cap(a[1], Q.sphereSegments[0], 32), cap(a[2], Q.sphereSegments[1], 16), a[3], a[4], a[5], a[6]],
     IcosahedronGeometry: (a) => [a[0], cap(a[1], 2, 0)],
     DodecahedronGeometry: (a) => [a[0], cap(a[1], 1, 0)],
     TorusGeometry: (a) => [a[0], a[1], cap(a[2], 5, 8), cap(a[3], 12, 6), a[4]],
@@ -97,6 +100,10 @@
   function candy(linear) {
     const c = linear.clone().convertLinearToSRGB()
     const hsl = {}; c.getHSL(hsl)
+    if (Q.blueTo && hsl.s >= 0.1 && hsl.h > 0.5 && hsl.h < 0.7) {
+      const t = {}; new THREE.Color(Q.blueTo).getHSL(t)
+      hsl.h = t.h
+    }
     if (hsl.s < 0.1) hsl.l = Math.min(0.93, Math.max(hsl.l, 0.8))
     else { hsl.s = Math.min(0.88, Math.max(0.62, hsl.s * 1.1)); hsl.l = Math.min(0.74, Math.max(0.58, hsl.l * 0.35 + 0.45)) }
     // snap to a small candy palette so a module ends up with a handful of materials
@@ -136,6 +143,7 @@
     const lin = new THREE.Color(rgb[0], rgb[1], rgb[2])
     return { name, lin, srgb: lin.clone().convertLinearToSRGB() }
   })
+  Q.palette = PAL // accents.js colours its trims from the same palette
   /**
    * The nearest palette colour (compared in sRGB, green weighted as the eye does). A colour the palette has nothing
    * close to (lavender corals, an orange hull) keeps its own candy colour, so a piece does not go all one shade.
@@ -220,6 +228,40 @@
     return out
   }
 
+  /**
+   * While a piece has more materials than max (keeping room for the accent colours it does not have yet), fold the
+   * material with the fewest triangles into the opaque one of the nearest colour. Glass stays glass.
+   */
+  function foldMaterials(obj, max, accents) {
+    const names = new Set(obj.children.map((m) => m.material.name))
+    const need = new Set()
+    for (const a of accents) for (const c of window.__qAccentColours(a)) if (!names.has(c)) need.add(c)
+    const tris = (m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3
+    const dist = (a, b) => {
+      const x = a.color.clone().convertLinearToSRGB(), y = b.color.clone().convertLinearToSRGB()
+      return 2 * (x.r - y.r) ** 2 + 4 * (x.g - y.g) ** 2 + 3 * (x.b - y.b) ** 2
+    }
+    for (;;) {
+      const byMat = new Map()
+      for (const m of obj.children) {
+        const k = m.material.uuid
+        if (!byMat.has(k)) byMat.set(k, [])
+        byMat.get(k).push(m)
+      }
+      if (byMat.size + need.size <= max) break
+      const opaque = [...byMat.values()].filter((ms) => !ms[0].material.transparent)
+      opaque.sort((a, b) => a.reduce((s, m) => s + tris(m), 0) - b.reduce((s, m) => s + tris(m), 0))
+      const victim = opaque[0]
+      let best = null, bestD = Infinity
+      for (const other of opaque.slice(1)) {
+        const d = dist(victim[0].material, other[0].material)
+        if (d < bestD) { bestD = d; best = other }
+      }
+      if (!best) break
+      for (const m of victim) m.material = best[0].material
+    }
+  }
+
   function stats(obj) {
     let tris = 0, meshes = 0; const mats = new Set()
     const box = new THREE.Box3().setFromObject(obj)
@@ -228,11 +270,20 @@
     return { tris: Math.round(tris), meshes, materials: mats.size, min: box.min.toArray().map((v) => +v.toFixed(3)), max: box.max.toArray().map((v) => +v.toFixed(3)), size: size.toArray().map((v) => +v.toFixed(3)) }
   }
 
-  window.__qExport = async function (code, variant) {
+  /**
+   * opts.q: per-module overrides of Q (from modules.json "q"), e.g. a larger minDetail for a busy module.
+   * opts.accents: cute trims added by accents.js (modules.json "accents").
+   */
+  window.__qExport = async function (code, variant, opts = {}) {
     const item = MODULE_REGISTRY.find((m) => m.code === code)
     if (!item) throw new Error(`no module ${code}`)
     const v = variant || (item.variants || [{ code: 'D1' }])[0].code
-    const obj = buildQ(item, v)
+    const saved = { ...Q }
+    Object.assign(Q, opts.q || {}, { cfg: { ...Q.cfg, ...((opts.q && opts.q.cfg) || {}) } })
+    let obj
+    try { obj = buildQ(item, v) } finally { Object.assign(Q, saved) }
+    foldMaterials(obj, (opts.q && opts.q.maxMaterials) || Q.maxMaterials, opts.accents || [])
+    if (opts.accents && opts.accents.length) window.__qAccents(obj, opts.accents)
     const st = stats(obj)
     const glb = await new Promise((res) => new THREE.GLTFExporter().parse(obj, res, { binary: true }))
     const bytes = new Uint8Array(glb)

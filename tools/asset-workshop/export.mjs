@@ -48,13 +48,15 @@ for (const f of ['examples/js/geometries/RoundedBoxGeometry.js', 'examples/js/ut
   await page.addScriptTag({ content: readFileSync(join(r128, f), 'utf8') })
 }
 await page.addScriptTag({ content: readFileSync(join(here, 'qify.js'), 'utf8') })
+await page.addScriptTag({ content: readFileSync(join(here, 'accents.js'), 'utf8') })
 
 const manifestPath = join(root, 'docs/manifests/q_workshop_manifest.json')
 let manifest = { pack: 'q_workshop', source: 'tools/asset-workshop/original/v2_1_3d_b62.html', assets: [] }
 try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) } catch { /* first run */ }
 const failures = []
 for (const m of todo) {
-  const r = await page.evaluate(([code, variant]) => window.__qExport(code, variant), [m.code, m.variant ?? null])
+  const opts = { q: m.q ?? null, accents: m.accents ?? [] }
+  const r = await page.evaluate(([code, variant, o]) => window.__qExport(code, variant, o), [m.code, m.variant ?? null, opts])
   const file = `public/assets/models/${m.id}.glb`
   writeFileSync(join(root, file), Buffer.from(r.b64, 'base64'))
   const { b64, ...info } = r

@@ -217,6 +217,22 @@ export const FURNITURE: readonly FurnitureDef[] = [
   f('q_reef_tank', 'Q彈珊瑚礁展缸', '可愛Q版', 'floor', 480, 4, [2.45, 1.05]),
   f('q_vending_machine', '軟糖點心販賣機', '可愛Q版', 'floor', 200, 3, [1.06, 0.8]),
   f('q_shipwreck', 'Q版小沉船造景', '可愛Q版', 'floor', 380, 4, [2.36, 1.14]),
+  // batch 2B: commerce and service facilities (workshop #26–#40 and #53; #34 is q_vending_machine above)
+  f('q_ticket_desk', 'Q彈童話售票總台', '可愛Q版', 'floor', 360, 3, [2.95, 1.18]),
+  f('q_ticket_kiosk', '小鯨魚自助售票機', '可愛Q版', 'floor', 160, 2, [0.93, 0.71]),
+  f('q_turnstile', '海豚Q彈驗票閘門', '可愛Q版', 'floor', 180, 2, [1.08, 1.12]),
+  f('q_souvenir_rack', '軟萌海洋玩偶貨架', '可愛Q版', 'floor', 260, 3, [1.56, 0.84]),
+  f('q_checkout_counter', '珊瑚櫥窗收銀台', '可愛Q版', 'floor', 240, 3, [2.18, 0.84]),
+  f('q_photo_gacha', '潛水艇親子拍貼機', '可愛Q版', 'floor', 280, 3, [1.4, 0.86]),
+  f('q_cafe_bar', '童話甜點咖啡吧', '可愛Q版', 'floor', 380, 4, [2.48, 1.02]),
+  f('q_cafe_seating', '貝殼軟墊雙人咖啡座', '可愛Q版', 'floor', 200, 2, [1.62, 0.83]),
+  f('q_stroller_hub', '海豚親子推車站', '可愛Q版', 'floor', 220, 2, [2.08, 0.92]),
+  f('q_stamp_coin', '海洋集章蓋章台', '可愛Q版', 'floor', 200, 3, [1.18, 0.66]),
+  f('q_service_desk', '海洋解說服務台', '可愛Q版', 'floor', 260, 3, [2.26, 0.88]),
+  f('q_food_cart', '爆米花棉花糖餐車', '可愛Q版', 'floor', 320, 4, [1.96, 1.15]),
+  f('q_dive_booth', '海龜認養互動亭', '可愛Q版', 'floor', 300, 3, [2.06, 0.96]),
+  f('q_wash_station', '貝殼洗手小站', '可愛Q版', 'floor', 160, 2, [1.12, 1]),
+  f('q_ticket_booth', '童話帳篷售票亭', '可愛Q版', 'floor', 450, 4, [2.72, 2.18]),
 ]
 
 /** The cute Q-style models (made by tools/asset-workshop) keep an ink outline in the hall and bounce like jelly. */
