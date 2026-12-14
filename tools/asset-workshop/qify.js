@@ -17,6 +17,10 @@
     roundSoft: 0.2, // corner radius cap for the workshop's bevelled boxes (m)
     roundBox: 0.12, // corner radius cap for plain boxes (m)
     roundSegments: 2,
+    fine: 1, // detail level: segment caps are multiplied by it, and parts as small as minDetail / fine are kept
+    decals: false, // keep the workshop's screens and signs as pictures (see isDecal)
+    decalSize: 256,
+    roundSmall: 0.25, // boxes thinner than this get one rounding segment
     sphereSegments: [12, 8], // around, up
     maxMaterials: 12, // colours closest to each other are folded together until a piece is within this
     blueTo: null, // '#hex': the workshop is mostly navy, so a module can turn its blues into this hue instead
@@ -33,7 +37,7 @@
     const m = Math.min(w, h, d)
     if (m < Q.flatBelow) return new OrigBox(w, h, d) // a thin panel: rounding would not show, keep it 12 triangles
     const r = Math.max(0.006, Math.min(m * 0.49, cap))
-    return new THREE.RoundedBoxGeometry(w, h, d, m > 0.25 ? Q.roundSegments : 1, r)
+    return new THREE.RoundedBoxGeometry(w, h, d, m > Q.roundSmall ? Q.roundSegments : 1, r)
   }
   const bevelled = window.createBeveledBox
   const chamfered = window.createChamferOctBox
@@ -45,13 +49,14 @@
   THREE.BoxGeometry.prototype = OrigBox.prototype
 
   // Fewer segments while a Q build runs: chunky shapes do not need the workshop's fine tessellation.
-  const cap = (v, max, def) => Math.min(v === undefined ? def : v, max)
+  // Q.fine scales every cap (1 = the chunky batch-1 look; export.mjs raises it as far as the triangle budget allows).
+  const cap = (v, max, def) => Math.min(v === undefined ? def : v, Math.max(1, Math.round(max * Q.fine)))
   const segmentCaps = {
     CylinderGeometry: (a) => [a[0], a[1], a[2], cap(a[3], 12, 8), 1, a[5], a[6], a[7]],
     ConeGeometry: (a) => [a[0], a[1], cap(a[2], 12, 8), 1, a[4], a[5], a[6]],
     SphereGeometry: (a) => [a[0], cap(a[1], Q.sphereSegments[0], 32), cap(a[2], Q.sphereSegments[1], 16), a[3], a[4], a[5], a[6]],
-    IcosahedronGeometry: (a) => [a[0], cap(a[1], 2, 0)],
-    DodecahedronGeometry: (a) => [a[0], cap(a[1], 1, 0)],
+    IcosahedronGeometry: (a) => [a[0], Math.min(a[1] || 0, 2)],
+    DodecahedronGeometry: (a) => [a[0], Math.min(a[1] || 0, 1)],
     TorusGeometry: (a) => [a[0], a[1], cap(a[2], 5, 8), cap(a[3], 12, 6), a[4]],
     TubeGeometry: (a) => [a[0], cap(a[1], 8, 64), a[2], cap(a[3], 5, 8), a[4]],
     ExtrudeGeometry: (a) => [a[0], { ...(a[1] || {}), curveSegments: cap(a[1] && a[1].curveSegments, 3, 12), bevelSegments: cap(a[1] && a[1].bevelSegments, 1, 3), steps: cap(a[1] && a[1].steps, 4, 1) }],
@@ -166,6 +171,50 @@
     const ws = new THREE.Vector3(); mesh.getWorldScale(ws)
     return s.multiply(ws)
   }
+  // ---- decals: the workshop's own screens, signs and menus (flat clamped canvas pictures) kept as candy pictures ----
+  function isDecal(mesh, mat) {
+    const t = mat && mat.map
+    return !!(t && t.image && t.image.width >= 128 && t.wrapS !== THREE.RepeatWrapping && mesh.geometry.type === 'PlaneGeometry' && !(mat.transparent && mat.opacity < 0.9))
+  }
+  const decalCache = new Map()
+  /**
+   * Redraw a picture in candy colours: a dark screen turns pale with its text in a deeper shade of the same hue, a
+   * light one just gets softer; blues follow Q.blueTo. At most Q.decalSize px wide, exported as a small JPEG.
+   */
+  function decalKey(tex) {
+    const key = `decal_${tex.uuid.slice(0, 8)}${Q.blueTo || ''}`
+    if (decalCache.has(key)) return decalCache.get(key)
+    const img = tex.image
+    const scale = Math.min(1, Q.decalSize / img.width)
+    const cv = document.createElement('canvas')
+    cv.width = Math.max(8, Math.round(img.width * scale)); cv.height = Math.max(8, Math.round(img.height * scale))
+    const g = cv.getContext('2d')
+    g.drawImage(img, 0, 0, cv.width, cv.height)
+    const data = g.getImageData(0, 0, cv.width, cv.height)
+    const px = data.data
+    let sum = 0
+    for (let i = 0; i < px.length; i += 4) sum += (Math.max(px[i], px[i + 1], px[i + 2]) + Math.min(px[i], px[i + 1], px[i + 2])) / 510
+    const dark = sum / (px.length / 4) < 0.45
+    const c = new THREE.Color(), hsl = {}, to = {}
+    if (Q.blueTo) new THREE.Color(Q.blueTo).getHSL(to)
+    for (let i = 0; i < px.length; i += 4) {
+      c.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255).getHSL(hsl)
+      if (Q.blueTo && hsl.s >= 0.1 && hsl.h > 0.5 && hsl.h < 0.7) hsl.h = to.h
+      const l = dark ? 0.95 - hsl.l * 0.6 : 0.5 + hsl.l * 0.46
+      const sat = hsl.s < 0.1 ? hsl.s : Math.min(0.8, Math.max(0.45, hsl.s))
+      c.setHSL(hsl.h, sat, l)
+      px[i] = c.r * 255; px[i + 1] = c.g * 255; px[i + 2] = c.b * 255; px[i + 3] = 255
+    }
+    g.putImageData(data, 0, 0)
+    const map = new THREE.CanvasTexture(cv)
+    map.format = THREE.RGBFormat // the exporter writes RGB pictures as JPEG
+    map.encoding = THREE.sRGBEncoding
+    map.flipY = tex.flipY
+    const mk = { key, name: key, color: new THREE.Color(1, 1, 1), opacity: 1, emissive: null, see: false, map }
+    decalCache.set(key, mk)
+    return mk
+  }
+
   function buildQ(item, variant) {
     const saved = animHooks; animHooks = []
     qBuild = true
@@ -185,9 +234,11 @@
       if (hidden) return
       const s = sizeOf(o)
       const sorted = [s.x, s.y, s.z].sort((a, b) => a - b)
-      if (sorted[2] < Q.minDetail || sorted[1] < Q.minThin) return
+      const keep = Math.min(Q.fine, 1.75) // never keep crumbs under about 2 cm
+      if (sorted[2] < Q.minDetail / keep || sorted[1] < Q.minThin / keep) return
       const mats = Array.isArray(o.material) ? o.material : [o.material]
-      const mk = materialKey(mats[0])
+      const decal = Q.decals && isDecal(o, mats[0])
+      const mk = decal ? decalKey(mats[0].map) : materialKey(mats[0])
       let g = o.geometry.clone()
       if (boxyExtrusion(g)) {
         g.computeBoundingBox()
@@ -196,7 +247,7 @@
         g = roundedBox(sz.x, sz.y, sz.z, Q.roundSoft).translate(c.x, c.y, c.z)
       }
       if (g.index) g = g.toNonIndexed()
-      for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name)
+      for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && !(decal && name === 'uv')) g.deleteAttribute(name)
       if (!g.attributes.normal) g.computeVertexNormals()
       if (Q.debug) Q.debug.push([o.geometry.type, g.attributes.position.count / 3, sorted.map((v) => v.toFixed(2)).join('x'), mk.key])
       g.clearGroups()
@@ -212,7 +263,7 @@
       parts.forEach((p) => p.dispose())
       merged = THREE.BufferGeometryUtils.mergeVertices(merged, 1e-4)
       const mat = new THREE.MeshStandardMaterial({
-        name: mk.name || mk.key, color: mk.color, roughness: 0.85, metalness: 0,
+        name: mk.name || mk.key, color: mk.color, map: mk.map || null, roughness: 0.85, metalness: 0,
         transparent: mk.see, opacity: mk.opacity, depthWrite: !mk.see,
         emissive: mk.emissive || new THREE.Color(0), emissiveIntensity: mk.emissive ? 0.6 : 1,
       })
@@ -249,7 +300,7 @@
         byMat.get(k).push(m)
       }
       if (byMat.size + need.size <= max) break
-      const opaque = [...byMat.values()].filter((ms) => !ms[0].material.transparent)
+      const opaque = [...byMat.values()].filter((ms) => !ms[0].material.transparent && !ms[0].material.map)
       opaque.sort((a, b) => a.reduce((s, m) => s + tris(m), 0) - b.reduce((s, m) => s + tris(m), 0))
       const victim = opaque[0]
       let best = null, bestD = Infinity

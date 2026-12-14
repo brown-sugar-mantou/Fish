@@ -28,7 +28,8 @@
       "id": "q_ticket_desk",
       "variant": "D8",
       "q": {
-        "blueTo": "#7fe0b8"
+        "blueTo": "#7fe0b8",
+        "decals": true
       },
       "accents": [
         {
@@ -44,7 +45,8 @@
           "y": 0.45,
           "size": 0.2
         }
-      ]
+      ],
+      "fit": true
     },
     {
       "code": "27_comm_ticket_kiosk",
@@ -58,7 +60,11 @@
           "y": 0.22,
           "size": 0.16
         }
-      ]
+      ],
+      "fit": true,
+      "q": {
+        "decals": true
+      }
     },
     {
       "code": "28_comm_gate_turnstile",
@@ -79,7 +85,11 @@
           "y": 0.5,
           "size": 0.18
         }
-      ]
+      ],
+      "fit": true,
+      "q": {
+        "decals": true
+      }
     },
     {
       "code": "29_comm_souvenir_rack",
@@ -87,11 +97,7 @@
       "variant": "V1",
       "q": {
         "blueTo": "#d39bff",
-        "sphereSegments": [
-          8,
-          6
-        ],
-        "roundSegments": 1
+        "decals": true
       },
       "accents": [
         {
@@ -107,14 +113,16 @@
           "y": 0.2,
           "size": 0.18
         }
-      ]
+      ],
+      "fit": true
     },
     {
       "code": "30_comm_checkout_counter",
       "id": "q_checkout_counter",
       "variant": "V4",
       "q": {
-        "blueTo": "#ffd77a"
+        "blueTo": "#ffd77a",
+        "decals": true
       },
       "accents": [
         {
@@ -123,14 +131,16 @@
           "x": -0.75,
           "size": 0.22
         }
-      ]
+      ],
+      "fit": true
     },
     {
       "code": "31_comm_photo_gacha",
       "id": "q_photo_gacha",
       "variant": "V4",
       "q": {
-        "blueTo": "#d39bff"
+        "blueTo": "#d39bff",
+        "decals": true
       },
       "accents": [
         {
@@ -146,14 +156,16 @@
           "y": 0.5,
           "size": 0.18
         }
-      ]
+      ],
+      "fit": true
     },
     {
       "code": "32_ocean_cafe_bar",
       "id": "q_cafe_bar",
       "variant": "D8",
       "q": {
-        "blueTo": "#ffb38a"
+        "blueTo": "#ffb38a",
+        "decals": true
       },
       "accents": [
         {
@@ -169,14 +181,16 @@
           "y": 0.25,
           "size": 0.24
         }
-      ]
+      ],
+      "fit": true
     },
     {
       "code": "33_comm_cafe_seating",
       "id": "q_cafe_seating",
       "variant": "V1",
       "q": {
-        "blueTo": "#8fe3c8"
+        "blueTo": "#8fe3c8",
+        "decals": true
       },
       "accents": [
         {
@@ -186,7 +200,8 @@
           "z": 0.2,
           "size": 0.14
         }
-      ]
+      ],
+      "fit": true
     },
     {
       "code": "35_comm_stroller_hub",
@@ -206,14 +221,19 @@
           "y": 0.55,
           "size": 0.16
         }
-      ]
+      ],
+      "fit": true,
+      "q": {
+        "decals": true
+      }
     },
     {
       "code": "36_comm_stamp_coin",
       "id": "q_stamp_coin",
       "variant": "V2",
       "q": {
-        "blueTo": "#86e3c3"
+        "blueTo": "#86e3c3",
+        "decals": true
       },
       "accents": [
         {
@@ -229,14 +249,16 @@
           "y": 0.3,
           "size": 0.16
         }
-      ]
+      ],
+      "fit": true
     },
     {
       "code": "37_comm_service_desk",
       "id": "q_service_desk",
       "variant": "V4",
       "q": {
-        "blueTo": "#7fd0f5"
+        "blueTo": "#7fd0f5",
+        "decals": true
       },
       "accents": [
         {
@@ -252,7 +274,8 @@
           "x": 0.55,
           "size": 0.2
         }
-      ]
+      ],
+      "fit": true
     },
     {
       "code": "38_comm_food_cart",
@@ -260,12 +283,7 @@
       "variant": "V4",
       "q": {
         "blueTo": "#ff9fb0",
-        "sphereSegments": [
-          8,
-          6
-        ],
-        "roundSegments": 1,
-        "minDetail": 0.1
+        "decals": true
       },
       "accents": [
         {
@@ -281,14 +299,16 @@
           "y": 0.3,
           "size": 0.24
         }
-      ]
+      ],
+      "fit": true
     },
     {
       "code": "39_comm_dive_coral_booth",
       "id": "q_dive_booth",
       "variant": "V4",
       "q": {
-        "blueTo": "#6fd9d0"
+        "blueTo": "#6fd9d0",
+        "decals": true
       },
       "accents": [
         {
@@ -305,14 +325,16 @@
           "z": 0.3,
           "size": 0.24
         }
-      ]
+      ],
+      "fit": true
     },
     {
       "code": "40_comm_wash_station",
       "id": "q_wash_station",
       "variant": "V2",
       "q": {
-        "blueTo": "#a6ecd5"
+        "blueTo": "#a6ecd5",
+        "decals": true
       },
       "accents": [
         {
@@ -328,14 +350,16 @@
           "y": 0.6,
           "size": 0.16
         }
-      ]
+      ],
+      "fit": true
     },
     {
       "code": "53_commerce_ticket_booth",
       "id": "q_ticket_booth",
       "variant": "D8",
       "q": {
-        "blueTo": "#ffa3c2"
+        "blueTo": "#ffa3c2",
+        "decals": true
       },
       "accents": [
         {
@@ -351,7 +375,8 @@
           "y": 0.25,
           "size": 0.24
         }
-      ]
+      ],
+      "fit": true
     }
   ]
 }

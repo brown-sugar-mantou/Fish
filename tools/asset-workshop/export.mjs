@@ -50,26 +50,38 @@ for (const f of ['examples/js/geometries/RoundedBoxGeometry.js', 'examples/js/ut
 await page.addScriptTag({ content: readFileSync(join(here, 'qify.js'), 'utf8') })
 await page.addScriptTag({ content: readFileSync(join(here, 'accents.js'), 'utf8') })
 
+// Detail levels a "fit" module tries, finest first (see Q in qify.js).
+const FIT_LEVELS = [4, 3, 2.5, 2, 1.6, 1.3, 1].map((fine) => ({ fine, roundSegments: fine >= 2 ? 3 : 2, roundSmall: fine >= 2 ? 0.08 : 0.25 }))
+  // still too heavy: keep the curves round and leave out more of the small parts instead
+  .concat([0.06, 0.1].map((minDetail) => ({ fine: 1, minDetail })))
+
 const manifestPath = join(root, 'docs/manifests/q_workshop_manifest.json')
 let manifest = { pack: 'q_workshop', source: 'tools/asset-workshop/original/v2_1_3d_b62.html', assets: [] }
 try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) } catch { /* first run */ }
 const failures = []
 for (const m of todo) {
-  const opts = { q: m.q ?? null, accents: m.accents ?? [] }
-  const r = await page.evaluate(([code, variant, o]) => window.__qExport(code, variant, o), [m.code, m.variant ?? null, opts])
+  const big = m.large || m.code.includes('landmark')
+  const triBudget = big ? cfg.budget.large.tris : cfg.budget.tris
+  const byteBudget = big ? cfg.budget.large.bytes : cfg.budget.bytes
+  // "fit": try the finest detail level first and step down until the piece is within budget
+  const levels = m.fit ? FIT_LEVELS : [{}]
+  let r
+  for (const level of levels) {
+    const opts = { q: { ...level, ...(m.q ?? {}) }, accents: m.accents ?? [] }
+    r = await page.evaluate(([code, variant, o]) => window.__qExport(code, variant, o), [m.code, m.variant ?? null, opts])
+    r.fine = opts.q.fine ?? 1
+    if (r.tris <= triBudget * 0.97 && r.bytes <= byteBudget * 0.97) break
+  }
   const file = `public/assets/models/${m.id}.glb`
   writeFileSync(join(root, file), Buffer.from(r.b64, 'base64'))
   const { b64, ...info } = r
   const entry = { id: m.id, file, ...info }
   manifest.assets = manifest.assets.filter((a) => a.id !== m.id).concat(entry).sort((a, b) => a.id.localeCompare(b.id))
-  const big = m.large || m.code.includes('landmark')
-  const triBudget = big ? cfg.budget.large.tris : cfg.budget.tris
-  const byteBudget = big ? cfg.budget.large.bytes : cfg.budget.bytes
   const over = []
   if (r.tris > triBudget) over.push(`${r.tris} tris > ${triBudget}`)
   if (r.materials > cfg.budget.materials) over.push(`${r.materials} materials > ${cfg.budget.materials}`)
   if (r.bytes > byteBudget) over.push(`${r.bytes} bytes > ${byteBudget}`)
-  console.log(`${over.length ? 'OVER' : 'ok  '} ${m.id.padEnd(22)} ${String(r.tris).padStart(6)} tris  ${r.meshes} meshes  ${(r.bytes / 1024).toFixed(0).padStart(4)} KB  size ${r.size.join(' x ')} m`)
+  console.log(`${over.length ? 'OVER' : 'ok  '} ${m.id.padEnd(22)} ${String(r.tris).padStart(6)} tris  ${r.meshes} meshes  ${(r.bytes / 1024).toFixed(0).padStart(4)} KB  size ${r.size.join(' x ')} m  detail ${r.fine}`)
   if (over.length) failures.push(`${m.id}: ${over.join(', ')}`)
 }
 writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n')

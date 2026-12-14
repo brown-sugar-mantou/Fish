@@ -9,8 +9,8 @@
       "variant": "D8",
       "name": "#32 海洋主題咖啡吧台",
       "tris": 5198,
-      "meshes": 13,
-      "materials": 11,
+      "meshes": 14,
+      "materials": 12,
       "min": [
         -1.24,
         0,
@@ -26,7 +26,8 @@
         1.957,
         1.02
       ],
-      "bytes": 154972
+      "bytes": 166172,
+      "fine": 1
     },
     {
       "id": "q_cafe_seating",
@@ -34,7 +35,7 @@
       "code": "33_comm_cafe_seating",
       "variant": "V1",
       "name": "#33 咖啡輕食座位桌椅組",
-      "tris": 2120,
+      "tris": 3128,
       "meshes": 8,
       "materials": 8,
       "min": [
@@ -44,15 +45,16 @@
       ],
       "max": [
         0.81,
-        0.744,
+        0.746,
         0.415
       ],
       "size": [
         1.62,
-        0.744,
+        0.746,
         0.83
       ],
-      "bytes": 86492
+      "bytes": 115384,
+      "fine": 4
     },
     {
       "id": "q_checkout_counter",
@@ -60,9 +62,9 @@
       "code": "30_comm_checkout_counter",
       "variant": "V4",
       "name": "#30 紀念品店收銀櫃檯",
-      "tris": 1938,
-      "meshes": 8,
-      "materials": 8,
+      "tris": 3602,
+      "meshes": 12,
+      "materials": 12,
       "min": [
         -1.09,
         0,
@@ -78,7 +80,8 @@
         1.098,
         0.84
       ],
-      "bytes": 66324
+      "bytes": 127916,
+      "fine": 4
     },
     {
       "id": "q_dive_booth",
@@ -86,8 +89,8 @@
       "code": "39_comm_dive_coral_booth",
       "variant": "V4",
       "name": "#39 潛水裝備與珊瑚認養體驗櫃",
-      "tris": 2326,
-      "meshes": 14,
+      "tris": 3674,
+      "meshes": 16,
       "materials": 12,
       "min": [
         -1.03,
@@ -104,7 +107,8 @@
         1.722,
         0.96
       ],
-      "bytes": 84412
+      "bytes": 141576,
+      "fine": 4
     },
     {
       "id": "q_food_cart",
@@ -112,8 +116,8 @@
       "code": "38_comm_food_cart",
       "variant": "V4",
       "name": "#38 海洋主題餐車與冰淇淋攤車",
-      "tris": 4616,
-      "meshes": 13,
+      "tris": 5356,
+      "meshes": 14,
       "materials": 12,
       "min": [
         -0.979,
@@ -130,7 +134,8 @@
         1.917,
         1.15
       ],
-      "bytes": 143680
+      "bytes": 172672,
+      "fine": 1
     },
     {
       "id": "q_photo_gacha",
@@ -138,9 +143,9 @@
       "code": "31_comm_photo_gacha",
       "variant": "V4",
       "name": "#31 海洋主題扭蛋機與拍貼機",
-      "tris": 1588,
-      "meshes": 8,
-      "materials": 8,
+      "tris": 3096,
+      "meshes": 9,
+      "materials": 9,
       "min": [
         -0.699,
         0,
@@ -152,11 +157,12 @@
         0.43
       ],
       "size": [
-        1.398,
+        1.399,
         1.727,
         0.86
       ],
-      "bytes": 66920
+      "bytes": 118976,
+      "fine": 4
     },
     {
       "id": "q_reef_tank",
@@ -190,9 +196,9 @@
       "code": "37_comm_service_desk",
       "variant": "V4",
       "name": "#37 館內服務台與失物招領處",
-      "tris": 1248,
-      "meshes": 8,
-      "materials": 8,
+      "tris": 2544,
+      "meshes": 10,
+      "materials": 10,
       "min": [
         -1.13,
         0,
@@ -208,7 +214,8 @@
         1.038,
         0.88
       ],
-      "bytes": 61208
+      "bytes": 103336,
+      "fine": 4
     },
     {
       "id": "q_shipwreck",
@@ -242,9 +249,9 @@
       "code": "29_comm_souvenir_rack",
       "variant": "V1",
       "name": "#29 紀念品貨架與展示櫃",
-      "tris": 4776,
-      "meshes": 15,
-      "materials": 12,
+      "tris": 5796,
+      "meshes": 12,
+      "materials": 11,
       "min": [
         -0.78,
         0,
@@ -260,7 +267,8 @@
         1.519,
         0.84
       ],
-      "bytes": 156412
+      "bytes": 160016,
+      "fine": 1
     },
     {
       "id": "q_stamp_coin",
@@ -268,9 +276,9 @@
       "code": "36_comm_stamp_coin",
       "variant": "V2",
       "name": "#36 紀念幣壓鑄機與海洋印章台",
-      "tris": 2508,
-      "meshes": 10,
-      "materials": 9,
+      "tris": 3900,
+      "meshes": 11,
+      "materials": 10,
       "min": [
         -0.59,
         0,
@@ -286,7 +294,8 @@
         1.173,
         0.66
       ],
-      "bytes": 95812
+      "bytes": 142452,
+      "fine": 4
     },
     {
       "id": "q_stroller_hub",
@@ -294,9 +303,9 @@
       "code": "35_comm_stroller_hub",
       "variant": "V4",
       "name": "#35 館內推車與輪椅租借站",
-      "tris": 2252,
-      "meshes": 9,
-      "materials": 9,
+      "tris": 4588,
+      "meshes": 11,
+      "materials": 11,
       "min": [
         -1.04,
         0,
@@ -312,7 +321,8 @@
         1.522,
         0.92
       ],
-      "bytes": 92128
+      "bytes": 159288,
+      "fine": 4
     },
     {
       "id": "q_ticket_booth",
@@ -320,7 +330,7 @@
       "code": "53_commerce_ticket_booth",
       "variant": "D8",
       "name": "#53 獨立式館外／大廳售票亭",
-      "tris": 3752,
+      "tris": 5028,
       "meshes": 11,
       "materials": 10,
       "min": [
@@ -338,7 +348,8 @@
         2.694,
         2.176
       ],
-      "bytes": 106848
+      "bytes": 130256,
+      "fine": 4
     },
     {
       "id": "q_ticket_desk",
@@ -346,25 +357,26 @@
       "code": "26_ticket_desk",
       "variant": "D8",
       "name": "#26 現代弧形雙人售票總台",
-      "tris": 3426,
-      "meshes": 8,
-      "materials": 8,
+      "tris": 4978,
+      "meshes": 9,
+      "materials": 9,
       "min": [
         -1.476,
         0,
-        -0.588
+        -0.592
       ],
       "max": [
         1.476,
         1.055,
-        0.588
+        0.592
       ],
       "size": [
         2.952,
         1.055,
-        1.177
+        1.183
       ],
-      "bytes": 129912
+      "bytes": 197464,
+      "fine": 1.6
     },
     {
       "id": "q_ticket_kiosk",
@@ -372,25 +384,26 @@
       "code": "27_comm_ticket_kiosk",
       "variant": "V4",
       "name": "#27 自助觸控售票機",
-      "tris": 1008,
-      "meshes": 9,
-      "materials": 9,
+      "tris": 3096,
+      "meshes": 11,
+      "materials": 11,
       "min": [
-        -0.465,
+        -0.464,
         0,
         -0.355
       ],
       "max": [
-        0.465,
+        0.464,
         1.384,
         0.355
       ],
       "size": [
-        0.93,
+        0.928,
         1.384,
         0.71
       ],
-      "bytes": 60436
+      "bytes": 200872,
+      "fine": 4
     },
     {
       "id": "q_turnstile",
@@ -398,9 +411,9 @@
       "code": "28_comm_gate_turnstile",
       "variant": "V4",
       "name": "#28 自動驗票閘門",
-      "tris": 2340,
-      "meshes": 7,
-      "materials": 7,
+      "tris": 4060,
+      "meshes": 8,
+      "materials": 8,
       "min": [
         -0.54,
         0,
@@ -416,7 +429,8 @@
         1.585,
         1.123
       ],
-      "bytes": 90596
+      "bytes": 145528,
+      "fine": 4
     },
     {
       "id": "q_vending_machine",
@@ -450,25 +464,26 @@
       "code": "40_comm_wash_station",
       "variant": "V2",
       "name": "#40 觸摸池洗手台與烘手機站",
-      "tris": 2174,
+      "tris": 3964,
       "meshes": 12,
       "materials": 9,
       "min": [
-        -0.56,
+        -0.559,
         0,
         -0.5
       ],
       "max": [
-        0.56,
+        0.559,
         1.566,
         0.5
       ],
       "size": [
-        1.12,
+        1.118,
         1.566,
         1
       ],
-      "bytes": 85832
+      "bytes": 128116,
+      "fine": 4
     }
   ]
 }
