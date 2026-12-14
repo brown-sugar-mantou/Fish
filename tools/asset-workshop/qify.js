@@ -103,6 +103,16 @@
     c.setHSL(Math.round(hsl.h * 12) / 12, Math.round(hsl.s * 5) / 5, Math.round(hsl.l * 10) / 10)
     return c.convertSRGBToLinear()
   }
+  /** Per-module colour swaps from modules.json ("recolor": { "wood": "pale_pink" }), set for the build in progress. */
+  let recolor = {}
+  function named(name) {
+    const to = recolor[name]
+    if (!to) return null
+    const p = PAL.find((q) => q.name === to)
+    if (p) return p
+    const lin = new THREE.Color(to).convertSRGBToLinear()
+    return { name: `q_candy_${to.replace('#', '')}`, lin }
+  }
   function materialKey(m) {
     let col = m.color ? m.color.clone() : new THREE.Color('#ffffff')
     if (m.map && m.map.image) col.multiply(averageOf(m.map))
@@ -111,10 +121,10 @@
     const em = m.emissive && (m.emissiveIntensity || 0) > 0.05 && m.emissive.getHSL({}).l > 0.05 ? candy(m.emissive) : null
     if (see) return { key: 'btq_glass', color: GLASS, opacity: 0.38, emissive: null, see } // one shared glass and water tint
     if (em) { // a lit part is its glow colour
-      const p = snap(em)
+      const p = named(snap(em).name) || snap(em)
       return { key: `${p.name}#glow`, name: p.name, color: p.lin, opacity: 1, emissive: p.lin, see }
     }
-    const p = snap(out)
+    const p = named(snap(out).name) || snap(out)
     return { key: p.name, name: p.name, color: p.lin, opacity: 1, emissive: null, see }
   }
 
@@ -158,7 +168,8 @@
     const ws = new THREE.Vector3(); mesh.getWorldScale(ws)
     return s.multiply(ws)
   }
-  function buildQ(item, variant) {
+  function buildQ(item, variant, opts = {}) {
+    recolor = opts.recolor || {}
     const saved = animHooks; animHooks = []
     qBuild = true
     let root
@@ -170,6 +181,7 @@
     root.scale.y *= Q.squashY
     root.updateMatrixWorld(true)
     const groups = new Map()
+    let flatCount = 0
     root.traverse((o) => {
       if (!o.isMesh || o.userData.isPreviewOnly || !o.visible) return
       let p = o.parent, hidden = false
@@ -179,7 +191,13 @@
       const sorted = [s.x, s.y, s.z].sort((a, b) => a - b)
       if (sorted[2] < Q.minDetail || sorted[1] < Q.minThin) return
       const mats = Array.isArray(o.material) ? o.material : [o.material]
-      const mk = materialKey(mats[0])
+      let mk = materialKey(mats[0])
+      // A leaf, blade or sign face with no thickness: drawn from both sides and left without an ink outline in the hall
+      // (a back-face outline on a sheet shows as a dark navy shape whenever the back faces the camera).
+      const flatType = /^(Plane|Shape|Circle|Ring)/.test(o.geometry.type)
+      if (!mk.see && (sorted[0] < 0.012 || flatType || mats[0].side === THREE.DoubleSide)) mk = { ...mk, key: `${mk.key}#flat`, flat: true }
+      // "thinFlat": N keeps one sheet in N on a module with dozens of leaves (a lush kelp bed is still lush at half)
+      if (mk.flat && opts.thinFlat && flatCount++ % opts.thinFlat) return
       let g = o.geometry.clone()
       if (boxyExtrusion(g)) {
         g.computeBoundingBox()
@@ -204,12 +222,12 @@
       parts.forEach((p) => p.dispose())
       merged = THREE.BufferGeometryUtils.mergeVertices(merged, 1e-4)
       const mat = new THREE.MeshStandardMaterial({
-        name: mk.name || mk.key, color: mk.color, roughness: 0.85, metalness: 0,
+        name: mk.name || mk.key, color: mk.color, roughness: 0.85, metalness: 0, side: mk.flat ? THREE.DoubleSide : THREE.FrontSide,
         transparent: mk.see, opacity: mk.opacity, depthWrite: !mk.see,
         emissive: mk.emissive || new THREE.Color(0), emissiveIntensity: mk.emissive ? 0.6 : 1,
       })
       const mesh = new THREE.Mesh(merged, mat)
-      mesh.name = `${item.code}_part${i++}`
+      mesh.name = mk.flat ? `${item.code}_flat${i++}` : `${item.code}_part${i++}`
       out.add(mesh)
     }
     root.traverse((o) => { if (o.geometry) o.geometry.dispose() })
@@ -217,6 +235,12 @@
     const box = new THREE.Box3().setFromObject(out)
     const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2
     out.children.forEach((m) => m.geometry.translate(-cx, -box.min.y, -cz))
+    if (opts.accents) {
+      addAccents(out, opts.accents, item.code)
+      const b2 = new THREE.Box3().setFromObject(out) // keep the footprint centred on the origin with the extras on
+      out.children.forEach((m) => m.geometry.translate(-(b2.min.x + b2.max.x) / 2, -b2.min.y, -(b2.min.z + b2.max.z) / 2))
+    }
+    recolor = {}
     return out
   }
 
@@ -228,11 +252,104 @@
     return { tris: Math.round(tris), meshes, materials: mats.size, min: box.min.toArray().map((v) => +v.toFixed(3)), max: box.max.toArray().map((v) => +v.toFixed(3)), size: size.toArray().map((v) => +v.toFixed(3)) }
   }
 
-  window.__qExport = async function (code, variant) {
+  // ---- cute accents: 1-2 small puffy extras per piece (modules.json "accents") ----
+  const INK = new THREE.Color('#263f5b').convertSRGBToLinear()
+  function colourOf(c) {
+    const p = PAL.find((q) => q.name === c)
+    if (p) return { key: p.name, name: p.name, color: p.lin }
+    const lin = new THREE.Color(c).convertSRGBToLinear()
+    return { key: `q_candy_${c.replace('#', '')}`, name: `q_candy_${c.replace('#', '')}`, color: lin }
+  }
+  function puffy(shape, s, depth) {
+    return new THREE.ExtrudeGeometry(shape, { depth: s * depth, bevelEnabled: true, bevelThickness: s * 0.14, bevelSize: s * 0.12, bevelSegments: 2, curveSegments: 5 })
+      .translate(0, 0, -s * depth / 2)
+  }
+  const ACCENT = {
+    /** a five-point star, standing up (lay: true for a starfish lying on its rock) */
+    star(s) {
+      const sh = new THREE.Shape()
+      for (let i = 0; i < 10; i++) {
+        const a = Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? s * 0.24 : s * 0.5
+        i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r)
+      }
+      return [[puffy(sh, s, 0.22), null]]
+    },
+    heart(s) {
+      const sh = new THREE.Shape(), k = s / 2
+      sh.moveTo(0, -0.9 * k)
+      sh.bezierCurveTo(-0.3 * k, -0.6 * k, -1.0 * k, -0.2 * k, -1.0 * k, 0.3 * k)
+      sh.bezierCurveTo(-1.0 * k, 0.85 * k, -0.35 * k, 1.0 * k, 0, 0.55 * k)
+      sh.bezierCurveTo(0.35 * k, 1.0 * k, 1.0 * k, 0.85 * k, 1.0 * k, 0.3 * k)
+      sh.bezierCurveTo(1.0 * k, -0.2 * k, 0.3 * k, -0.6 * k, 0, -0.9 * k)
+      return [[puffy(sh, s, 0.3).translate(0, 0.1 * k, 0), null]]
+    },
+    /** a round little fish facing +x, with an eye on each side */
+    fish(s) {
+      const body = new THREE.SphereGeometry(s * 0.5, 12, 8).scale(1, 0.78, 0.62)
+      const tail = new THREE.ConeGeometry(s * 0.3, s * 0.36, 8).rotateZ(Math.PI / 2).scale(1, 1, 0.45).translate(-s * 0.62, 0, 0)
+      const eyes = [1, -1].map((z) => new THREE.SphereGeometry(s * 0.075, 8, 6).translate(s * 0.24, s * 0.08, z * s * 0.29))
+      return [[body, null], [tail, null], ...eyes.map((e) => [e, 'ink'])]
+    },
+    /** a cluster of three glassy bubbles */
+    bubbles(s) {
+      return [[0, 0, 0, 0.5], [0.42, 0.55, 0.1, 0.32], [-0.2, 0.95, -0.05, 0.22]].map(([x, y, z, r]) => [new THREE.SphereGeometry(s * r, 12, 8).translate(x * s, y * s, z * s), 'glass'])
+    },
+    /** a scallop shell lying on its back edge */
+    shell(s) {
+      const fan = new THREE.SphereGeometry(s * 0.5, 12, 6, 0, Math.PI, 0, Math.PI / 2).scale(1, 0.85, 0.42).rotateX(-Math.PI / 2).rotateX(Math.PI / 2.6)
+      const hinge = new THREE.SphereGeometry(s * 0.14, 8, 6).scale(1.3, 0.8, 0.8)
+      return [[fan, null], [hinge, null]]
+    },
+  }
+  function addAccents(out, list, code) {
+    const ray = new THREE.Raycaster()
+    out.updateMatrixWorld(true)
+    const solid = out.children.filter((m) => !m.material.transparent)
+    for (const a of list) {
+      const make = ACCENT[a.kind]
+      if (!make) throw new Error(`${code}: no accent "${a.kind}"`)
+      const s = a.size || 0.16
+      let y = a.y
+      if (y === undefined) { // sit on whatever is under it
+        ray.set(new THREE.Vector3(a.at[0], 50, a.at[1]), new THREE.Vector3(0, -1, 0))
+        const hit = ray.intersectObjects(solid, false)[0]
+        y = (hit ? hit.point.y : 0) + (a.lift || 0)
+      }
+      const fill = colourOf(a.color || 'coral_pink')
+      for (const [geo, tone] of make(s)) {
+        let g = geo
+        if (a.lay) g.rotateX(-Math.PI / 2)
+        g.rotateY(((a.turn || 0) * Math.PI) / 180)
+        if (a.tilt) g.rotateZ((a.tilt * Math.PI) / 180)
+        g.computeBoundingBox()
+        g.translate(a.at[0], y - (a.y === undefined ? g.boundingBox.min.y : 0) - (a.y === undefined ? s * 0.06 : 0), a.at[1])
+        if (g.index) g = g.toNonIndexed()
+        for (const n of Object.keys(g.attributes)) if (n !== 'position' && n !== 'normal') g.deleteAttribute(n)
+        g = THREE.BufferGeometryUtils.mergeVertices(g, 1e-4)
+        const mk = tone === 'glass' ? { key: 'btq_glass', name: 'btq_glass', color: GLASS, see: true }
+          : tone === 'ink' ? { key: 'navy', name: 'navy', color: INK }
+          : fill
+        let mesh = out.children.find((m) => m.userData.key === mk.key)
+        if (!mesh) mesh = out.children.find((m) => m.material.name === mk.name && !m.material.side)
+        if (mesh) {
+          const merged = THREE.BufferGeometryUtils.mergeBufferGeometries([mesh.geometry, g], false)
+          mesh.geometry.dispose(); g.dispose(); mesh.geometry = merged
+        } else {
+          const mat = new THREE.MeshStandardMaterial({ name: mk.name, color: mk.color, roughness: 0.85, metalness: 0, transparent: !!mk.see, opacity: mk.see ? 0.38 : 1, depthWrite: !mk.see })
+          const m = new THREE.Mesh(g, mat)
+          m.name = `${code}_accent${out.children.length}`
+          m.userData.key = mk.key
+          out.add(m)
+        }
+      }
+    }
+  }
+
+  window.__qExport = async function (code, variant, opts) {
     const item = MODULE_REGISTRY.find((m) => m.code === code)
     if (!item) throw new Error(`no module ${code}`)
     const v = variant || (item.variants || [{ code: 'D1' }])[0].code
-    const obj = buildQ(item, v)
+    const obj = buildQ(item, v, opts || {})
     const st = stats(obj)
     const glb = await new Promise((res) => new THREE.GLTFExporter().parse(obj, res, { binary: true }))
     const bytes = new Uint8Array(glb)

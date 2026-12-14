@@ -1,6 +1,6 @@
 # 風格離群清單（自動產生）
 
-執行 `npm run audit:style` 重新產生。檢查 177 個模型，**60 個**用了不在共用色票（`src/data/palette.ts`）的材質名。
+執行 `npm run audit:style` 重新產生。檢查 191 個模型，**73 個**用了不在共用色票（`src/data/palette.ts`）的材質名。
 材質名不在色票不一定代表顏色不搭，但這些是最可能「像另一套」的模型；要重做時看 `docs/art-prompts/style-guide.md`。
 
 | 模型 | 色票外的材質 | 用在哪 |
@@ -50,9 +50,22 @@
 | `prop_photo_corkboard.glb` | `btq_honey`、`ds_cork`、`btq_navy`、`btq_mint`、`btq_cream`、`btq_yellow`、`btq_coral`、`btq_sky` | 家具商店 |
 | `prop_plush_trophy_shelf.glb` | `btq_navy`、`btq_cream`、`btq_honey`、`btq_mint`、`btq_yellow` | 家具商店 |
 | `prop_polaroid_3d.glb` | `btq_cream`、`btq_sky`、`btq_coral`、`btq_mint_light` | 家具商店 |
+| `q_atlantis_ruins.glb` | `q_candy_efef75`、`q_candy_75efef`、`q_candy_5bd699` | 家具商店 |
+| `q_chandelier.glb` | `q_candy_5b99d6`、`q_candy_efef75`、`q_candy_75efef`、`btq_glass` | 家具商店 |
+| `q_coral_reef.glb` | `q_candy_ef75b2`、`q_candy_75efef`、`q_candy_efef75`、`q_candy_b275ef` | 家具商店 |
+| `q_info_kiosk.glb` | `q_candy_75b2ef`、`q_candy_ef75b2`、`q_candy_75efef`、`q_candy_efef75`、`q_candy_75efb2` | 家具商店 |
+| `q_kelp_forest.glb` | `q_candy_5bd65b`、`q_candy_99d65b`、`btq_glass` | 家具商店 |
+| `q_lounge_island.glb` | `q_candy_5b99d6`、`q_candy_75b2ef`、`q_candy_84b2e0`、`q_candy_efef75`、`btq_glass` | 家具商店 |
+| `q_ocean_lamp.glb` | `q_candy_efef75`、`q_candy_ef75b2`、`q_candy_75efef` | 家具商店 |
+| `q_planter.glb` | `q_candy_75b2ef`、`q_candy_5b99d6`、`q_candy_5bd699` | 家具商店 |
+| `q_recycle_bin.glb` | `q_candy_5b99d6`、`q_candy_efef75`、`q_candy_47eaea`、`q_candy_75b2ef` | 家具商店 |
 | `q_reef_tank.glb` | `q_candy_5b99d6`、`q_candy_75b2ef`、`q_candy_75efef`、`q_candy_efef75`、`q_candy_ef7575`、`q_candy_b275ef`、`btq_glass` | 家具商店 |
 | `q_shipwreck.glb` | `q_candy_efef75`、`q_candy_5bd699` | 家具商店 |
+| `q_species_desk.glb` | `q_candy_5b99d6`、`q_candy_75efef` | 家具商店 |
+| `q_stanchion.glb` | `q_candy_efef75`、`q_candy_ef75b2` | 家具商店 |
 | `q_vending_machine.glb` | `q_candy_5b99d6`、`q_candy_ef75b2`、`q_candy_efef75`、`btq_glass`、`q_candy_75efef`、`q_candy_84b2e0`、`q_candy_7575ef`、`q_candy_ef7575` | 家具商店 |
+| `q_viewing_bench.glb` | `q_candy_efef75`、`q_candy_75efef`、`q_candy_ef75b2` | 家具商店 |
+| `q_volcano_vent.glb` | `q_candy_5b99d6`、`q_candy_75efef`、`btq_glass` | 家具商店 |
 | `scene_coral_bridge.glb` | `btq_honey`、`btq_honey_light`、`btq_navy`、`btq_cream`、`btq_mint`、`btq_screen` | 家具商店 |
 | `scene_jelly_arch.glb` | `btq_navy`、`btq_mint`、`btq_screen`、`ds_lavender`、`ds_aqua`、`btq_glass` | 家具商店 |
 | `scene_tidepool_pond.glb` | `btq_sand`、`btq_cream`、`ds_stone_blu`、`btq_peach`、`btq_coral`、`btq_yellow`、`btq_leaf`、`btq_leaf_dark`、`btq_glass` | 家具商店 |

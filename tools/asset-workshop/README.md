@@ -15,3 +15,10 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium npm run assets:q   # Playwright 找不�
 - 預算在 `modules.json`：一般 6,000 面、12 材質、250 KB；標 `large` 的大型地標／造景 10,000 面、360 KB。超過就失敗。
 - 新模組要賣：在 `modules.json` 加一行，匯出後在 `src/data/furniture.ts` 的「可愛Q版」區加上商品（佔地照 manifest 的 size）。
   `q_` 開頭的模型在展館會加描邊，放下和點擊時有 Q 彈動作（`src/scenes/shop3d/jelly.ts`）。
+- 每個模組在 `modules.json` 可再加：
+  - `variant`：選工坊的哪一款造型（預設第一款）。挑最胖、最好認的那款，例如 #11 用 E2 桌珊瑚。
+  - `recolor`：換色，例如 `{ "wood": "sand" }`，值是 palette 名稱或 `#rrggbb`。
+  - `accents`：1–2 個可愛點綴，`kind` 為 `star`、`heart`、`fish`、`bubbles`、`shell`；`at: [x, z]` 自動落在下面的表面上
+    （`lift` 再抬高），或用 `y` 指定高度；另有 `size`、`color`、`turn`（度）、`lay`（平躺，例如海星）。
+  - `thinFlat`：葉片很多的模組只留 N 片中的 1 片，壓面數。
+- 沒有厚度的葉片、海帶會雙面繪製並命名 `_flat`，展館不幫它們加描邊（否則背面朝鏡頭時會變成深藍色剪影）。

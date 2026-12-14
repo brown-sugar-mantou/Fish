@@ -22,6 +22,299 @@
       "code": "12_scenery_shipwreck",
       "id": "q_shipwreck",
       "large": true
+    },
+    {
+      "code": "11_scenery_coral_reef",
+      "id": "q_coral_reef",
+      "variant": "E2",
+      "recolor": {
+        "wood": "sand"
+      },
+      "accents": [
+        {
+          "kind": "star",
+          "lay": true,
+          "at": [
+            0.45,
+            0.3
+          ],
+          "size": 0.28,
+          "color": "butter_yellow"
+        },
+        {
+          "kind": "fish",
+          "at": [
+            -0.5,
+            0.25
+          ],
+          "y": 0.62,
+          "size": 0.28,
+          "color": "peach",
+          "turn": 30
+        }
+      ]
+    },
+    {
+      "code": "13_scenery_atlantis_ruins",
+      "id": "q_atlantis_ruins",
+      "variant": "E1",
+      "accents": [
+        {
+          "kind": "shell",
+          "at": [
+            0.45,
+            0.45
+          ],
+          "size": 0.28,
+          "color": "pale_pink"
+        },
+        {
+          "kind": "fish",
+          "at": [
+            -0.2,
+            0.2
+          ],
+          "y": 0.95,
+          "size": 0.28,
+          "color": "coral_pink",
+          "turn": 30
+        }
+      ]
+    },
+    {
+      "code": "14_scenery_kelp_forest",
+      "id": "q_kelp_forest",
+      "variant": "E1",
+      "accents": [
+        {
+          "kind": "fish",
+          "at": [
+            0.4,
+            0.3
+          ],
+          "y": 0.9,
+          "size": 0.31,
+          "color": "butter_yellow",
+          "turn": 30
+        },
+        {
+          "kind": "bubbles",
+          "at": [
+            -0.35,
+            0.3
+          ],
+          "lift": 0.25,
+          "size": 0.22
+        }
+      ],
+      "thinFlat": 2
+    },
+    {
+      "code": "15_scenery_polar_iceberg",
+      "id": "q_iceberg",
+      "variant": "E1",
+      "recolor": {
+        "tile_beige": "wall_white"
+      },
+      "accents": [
+        {
+          "kind": "star",
+          "lay": true,
+          "at": [
+            0.55,
+            0.4
+          ],
+          "size": 0.28,
+          "color": "coral_pink"
+        },
+        {
+          "kind": "fish",
+          "at": [
+            -0.55,
+            0.45
+          ],
+          "y": 0.4,
+          "size": 0.28,
+          "color": "light_aqua",
+          "turn": 30
+        }
+      ]
+    },
+    {
+      "code": "16_scenery_volcano_vent",
+      "id": "q_volcano_vent",
+      "variant": "E3",
+      "accents": [
+        {
+          "kind": "bubbles",
+          "at": [
+            0,
+            0
+          ],
+          "lift": 0.32,
+          "size": 0.25
+        },
+        {
+          "kind": "star",
+          "lay": true,
+          "at": [
+            0.5,
+            0.35
+          ],
+          "size": 0.25,
+          "color": "butter_yellow"
+        }
+      ]
+    },
+    {
+      "code": "17_furn_viewing_bench",
+      "id": "q_viewing_bench",
+      "variant": "V4",
+      "accents": [
+        {
+          "kind": "heart",
+          "at": [
+            0,
+            -0.18
+          ],
+          "size": 0.31,
+          "color": "butter_yellow"
+        }
+      ]
+    },
+    {
+      "code": "18_furn_lounge_island",
+      "id": "q_lounge_island",
+      "variant": "V2",
+      "accents": [
+        {
+          "kind": "star",
+          "lay": true,
+          "at": [
+            0,
+            0
+          ],
+          "size": 0.42,
+          "color": "butter_yellow"
+        }
+      ]
+    },
+    {
+      "code": "19_furn_info_kiosk",
+      "id": "q_info_kiosk",
+      "variant": "V2",
+      "accents": [
+        {
+          "kind": "fish",
+          "at": [
+            0.1,
+            0
+          ],
+          "lift": 0.02,
+          "size": 0.28,
+          "color": "butter_yellow",
+          "turn": 30
+        }
+      ]
+    },
+    {
+      "code": "20_furn_species_desk",
+      "id": "q_species_desk",
+      "variant": "V4",
+      "accents": [
+        {
+          "kind": "star",
+          "lay": true,
+          "at": [
+            -0.25,
+            0.12
+          ],
+          "size": 0.2,
+          "color": "coral_pink"
+        }
+      ]
+    },
+    {
+      "code": "21_furn_ocean_lamp",
+      "id": "q_ocean_lamp",
+      "variant": "V2",
+      "accents": [
+        {
+          "kind": "heart",
+          "at": [
+            0,
+            0.12
+          ],
+          "size": 0.2,
+          "color": "coral_pink"
+        }
+      ]
+    },
+    {
+      "code": "22_furn_ocean_chandelier",
+      "id": "q_chandelier",
+      "variant": "V1",
+      "accents": [
+        {
+          "kind": "star",
+          "at": [
+            0,
+            0
+          ],
+          "size": 0.31,
+          "color": "butter_yellow",
+          "turn": -30
+        }
+      ]
+    },
+    {
+      "code": "23_furn_indoor_planter",
+      "id": "q_planter",
+      "variant": "V3",
+      "accents": [
+        {
+          "kind": "shell",
+          "at": [
+            -0.35,
+            0.2
+          ],
+          "size": 0.22,
+          "color": "pale_pink"
+        }
+      ]
+    },
+    {
+      "code": "24_furn_queue_stanchion",
+      "id": "q_stanchion",
+      "variant": "V2",
+      "accents": [
+        {
+          "kind": "heart",
+          "at": [
+            -0.8,
+            0
+          ],
+          "size": 0.2,
+          "color": "coral_pink",
+          "y": 0.82
+        }
+      ]
+    },
+    {
+      "code": "25_furn_recycle_bin",
+      "id": "q_recycle_bin",
+      "variant": "V1",
+      "accents": [
+        {
+          "kind": "heart",
+          "at": [
+            0.2,
+            0
+          ],
+          "size": 0.22,
+          "color": "coral_pink"
+        }
+      ]
     }
   ]
 }

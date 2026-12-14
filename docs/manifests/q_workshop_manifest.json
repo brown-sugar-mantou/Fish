@@ -3,6 +3,266 @@
   "source": "tools/asset-workshop/original/v2_1_3d_b62.html",
   "assets": [
     {
+      "id": "q_atlantis_ruins",
+      "file": "public/assets/models/q_atlantis_ruins.glb",
+      "code": "13_scenery_atlantis_ruins",
+      "variant": "E1",
+      "name": "#13 亞特蘭提斯沉沒神殿遺跡",
+      "tris": 4680,
+      "meshes": 8,
+      "materials": 8,
+      "min": [
+        -0.88,
+        0,
+        -0.62
+      ],
+      "max": [
+        0.88,
+        1.059,
+        0.62
+      ],
+      "size": [
+        1.76,
+        1.059,
+        1.24
+      ],
+      "bytes": 171392
+    },
+    {
+      "id": "q_chandelier",
+      "file": "public/assets/models/q_chandelier.glb",
+      "code": "22_furn_ocean_chandelier",
+      "variant": "V1",
+      "name": "#22 天花懸吊海洋吊燈",
+      "tris": 2792,
+      "meshes": 5,
+      "materials": 5,
+      "min": [
+        -0.489,
+        0,
+        -0.52
+      ],
+      "max": [
+        0.489,
+        1.314,
+        0.52
+      ],
+      "size": [
+        0.978,
+        1.314,
+        1.039
+      ],
+      "bytes": 64704
+    },
+    {
+      "id": "q_coral_reef",
+      "file": "public/assets/models/q_coral_reef.glb",
+      "code": "11_scenery_coral_reef",
+      "variant": "E2",
+      "name": "#11 珊瑚礁群組造景",
+      "tris": 1496,
+      "meshes": 8,
+      "materials": 8,
+      "min": [
+        -0.708,
+        0,
+        -0.5
+      ],
+      "max": [
+        0.708,
+        0.729,
+        0.5
+      ],
+      "size": [
+        1.417,
+        0.729,
+        1
+      ],
+      "bytes": 80484
+    },
+    {
+      "id": "q_iceberg",
+      "file": "public/assets/models/q_iceberg.glb",
+      "code": "15_scenery_polar_iceberg",
+      "variant": "E1",
+      "name": "#15 極地浮冰與冰山造景",
+      "tris": 2268,
+      "meshes": 4,
+      "materials": 4,
+      "min": [
+        -0.888,
+        0,
+        -0.641
+      ],
+      "max": [
+        0.888,
+        1.038,
+        0.641
+      ],
+      "size": [
+        1.777,
+        1.038,
+        1.282
+      ],
+      "bytes": 124432
+    },
+    {
+      "id": "q_info_kiosk",
+      "file": "public/assets/models/q_info_kiosk.glb",
+      "code": "19_furn_info_kiosk",
+      "variant": "V2",
+      "name": "#19 落地發光導覽看板",
+      "tris": 1188,
+      "meshes": 10,
+      "materials": 10,
+      "min": [
+        -0.434,
+        0,
+        -0.24
+      ],
+      "max": [
+        0.434,
+        1.77,
+        0.24
+      ],
+      "size": [
+        0.868,
+        1.77,
+        0.48
+      ],
+      "bytes": 44916
+    },
+    {
+      "id": "q_kelp_forest",
+      "file": "public/assets/models/q_kelp_forest.glb",
+      "code": "14_scenery_kelp_forest",
+      "variant": "E1",
+      "name": "#14 深海巨藻海帶林與水草造景",
+      "tris": 4388,
+      "meshes": 6,
+      "materials": 6,
+      "min": [
+        -0.68,
+        0,
+        -0.503
+      ],
+      "max": [
+        0.68,
+        1.355,
+        0.503
+      ],
+      "size": [
+        1.36,
+        1.355,
+        1.005
+      ],
+      "bytes": 129068
+    },
+    {
+      "id": "q_lounge_island",
+      "file": "public/assets/models/q_lounge_island.glb",
+      "code": "18_furn_lounge_island",
+      "variant": "V2",
+      "name": "#18 圓形休憩軟墊島",
+      "tris": 2468,
+      "meshes": 7,
+      "materials": 7,
+      "min": [
+        -1.1,
+        0,
+        -1.1
+      ],
+      "max": [
+        1.1,
+        0.818,
+        1.1
+      ],
+      "size": [
+        2.2,
+        0.818,
+        2.2
+      ],
+      "bytes": 71060
+    },
+    {
+      "id": "q_ocean_lamp",
+      "file": "public/assets/models/q_ocean_lamp.glb",
+      "code": "21_furn_ocean_lamp",
+      "variant": "V2",
+      "name": "#21 海洋氛圍落地燈柱",
+      "tris": 1484,
+      "meshes": 5,
+      "materials": 5,
+      "min": [
+        -0.332,
+        0,
+        -0.26
+      ],
+      "max": [
+        0.332,
+        2.006,
+        0.26
+      ],
+      "size": [
+        0.664,
+        2.006,
+        0.52
+      ],
+      "bytes": 45096
+    },
+    {
+      "id": "q_planter",
+      "file": "public/assets/models/q_planter.glb",
+      "code": "23_furn_indoor_planter",
+      "variant": "V3",
+      "name": "#23 展館室內植栽盆景",
+      "tris": 1440,
+      "meshes": 5,
+      "materials": 5,
+      "min": [
+        -0.517,
+        0,
+        -0.331
+      ],
+      "max": [
+        0.517,
+        1.185,
+        0.331
+      ],
+      "size": [
+        1.035,
+        1.185,
+        0.661
+      ],
+      "bytes": 42688
+    },
+    {
+      "id": "q_recycle_bin",
+      "file": "public/assets/models/q_recycle_bin.glb",
+      "code": "25_furn_recycle_bin",
+      "variant": "V1",
+      "name": "#25 海洋主題分類垃圾桶",
+      "tris": 1804,
+      "meshes": 8,
+      "materials": 8,
+      "min": [
+        -0.46,
+        0,
+        -0.22
+      ],
+      "max": [
+        0.46,
+        1.129,
+        0.22
+      ],
+      "size": [
+        0.92,
+        1.129,
+        0.44
+      ],
+      "bytes": 53964
+    },
+    {
       "id": "q_reef_tank",
       "file": "public/assets/models/q_reef_tank.glb",
       "code": "01_reef_tank",
@@ -55,6 +315,58 @@
       "bytes": 264220
     },
     {
+      "id": "q_species_desk",
+      "file": "public/assets/models/q_species_desk.glb",
+      "code": "20_furn_species_desk",
+      "variant": "V4",
+      "name": "#20 互動觸控魚種圖鑑台",
+      "tris": 934,
+      "meshes": 4,
+      "materials": 4,
+      "min": [
+        -0.48,
+        0,
+        -0.331
+      ],
+      "max": [
+        0.48,
+        1.013,
+        0.331
+      ],
+      "size": [
+        0.96,
+        1.013,
+        0.662
+      ],
+      "bytes": 27332
+    },
+    {
+      "id": "q_stanchion",
+      "file": "public/assets/models/q_stanchion.glb",
+      "code": "24_furn_queue_stanchion",
+      "variant": "V2",
+      "name": "#24 展區圍欄與動線伸縮柱",
+      "tris": 1276,
+      "meshes": 3,
+      "materials": 3,
+      "min": [
+        -0.915,
+        0,
+        -0.165
+      ],
+      "max": [
+        0.915,
+        0.936,
+        0.165
+      ],
+      "size": [
+        1.83,
+        0.936,
+        0.33
+      ],
+      "bytes": 39184
+    },
+    {
       "id": "q_vending_machine",
       "file": "public/assets/models/q_vending_machine.glb",
       "code": "34_comm_vending_machine",
@@ -79,6 +391,58 @@
         0.798
       ],
       "bytes": 93184
+    },
+    {
+      "id": "q_viewing_bench",
+      "file": "public/assets/models/q_viewing_bench.glb",
+      "code": "17_furn_viewing_bench",
+      "variant": "V4",
+      "name": "#17 展館觀景長椅",
+      "tris": 1328,
+      "meshes": 5,
+      "materials": 5,
+      "min": [
+        -0.8,
+        0,
+        -0.261
+      ],
+      "max": [
+        0.8,
+        1.003,
+        0.261
+      ],
+      "size": [
+        1.6,
+        1.003,
+        0.522
+      ],
+      "bytes": 45456
+    },
+    {
+      "id": "q_volcano_vent",
+      "file": "public/assets/models/q_volcano_vent.glb",
+      "code": "16_scenery_volcano_vent",
+      "variant": "E3",
+      "name": "#16 深海火山熱泉與氣泡造景",
+      "tris": 908,
+      "meshes": 5,
+      "materials": 5,
+      "min": [
+        -0.764,
+        0,
+        -0.618
+      ],
+      "max": [
+        0.764,
+        0.927,
+        0.618
+      ],
+      "size": [
+        1.529,
+        0.927,
+        1.236
+      ],
+      "bytes": 31456
     }
   ]
 }

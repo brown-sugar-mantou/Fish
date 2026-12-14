@@ -25,6 +25,14 @@ describe('toonStyle & anchorUtils fixes', () => {
     expect(plane.children.length).toBe(0)
   })
 
+  it('skips outline on the sheet parts of Q workshop models (merged leaves read as a box but are drawn both sides)', () => {
+    const leaves = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.8, 0.5), new THREE.MeshStandardMaterial({ color: 0x55cc66, side: THREE.DoubleSide }))
+    leaves.name = '14_scenery_kelp_forest_flat2'
+    applyAnimeToonStyle(THREE, leaves, { outline: true })
+    expect(leaves.children.length).toBe(0)
+    expect((leaves.material as THREE.Material).side).toBe(THREE.DoubleSide)
+  })
+
   it('generates planar XY UVs when missing and computes perpendicular front shots', () => {
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 2, 0, 0, 2, 4, 0]), 3))

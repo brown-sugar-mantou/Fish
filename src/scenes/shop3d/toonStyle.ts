@@ -150,6 +150,7 @@ export function applyAnimeToonStyle(T: THREE, root: THREE_NS.Object3D, opts: Too
         lname.includes('glass') ||
         lname.includes('water') ||
         lname.includes('photo_canvas') ||
+        lname.includes('_flat') || // sheet parts of the Q workshop models (leaves, blades) are drawn from both sides
         matName.includes('glass') ||
         matName.includes('shadow')
       if (mat && (!mat.transparent || mat.opacity >= 0.92) && !skipName) {

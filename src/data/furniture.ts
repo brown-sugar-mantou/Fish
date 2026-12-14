@@ -217,6 +217,21 @@ export const FURNITURE: readonly FurnitureDef[] = [
   f('q_reef_tank', 'Q彈珊瑚礁展缸', '可愛Q版', 'floor', 480, 4, [2.45, 1.05]),
   f('q_vending_machine', '軟糖點心販賣機', '可愛Q版', 'floor', 200, 3, [1.06, 0.8]),
   f('q_shipwreck', 'Q版小沉船造景', '可愛Q版', 'floor', 380, 4, [2.36, 1.14]),
+  // batch 2D: scenery and lounge furniture (workshop #11, #13–#25)
+  f('q_coral_reef', 'Q彈桌珊瑚礁', '可愛Q版', 'floor', 220, 3, [1.42, 1.0]),
+  f('q_atlantis_ruins', '軟糖神殿遺跡', '可愛Q版', 'floor', 320, 3, [1.76, 1.24]),
+  f('q_kelp_forest', '軟Q海帶林', '可愛Q版', 'floor', 200, 3, [1.36, 1.0]),
+  f('q_iceberg', '棉花糖小冰山', '可愛Q版', 'floor', 240, 3, [1.78, 1.28]),
+  f('q_volcano_vent', '布丁熱泉小火山', '可愛Q版', 'floor', 220, 3, [1.53, 1.24]),
+  f('q_viewing_bench', '愛心糖果長椅', '可愛Q版', 'floor', 120, 2, [1.6, 0.52], 2),
+  f('q_lounge_island', '膨膨軟墊島', '可愛Q版', 'floor', 300, 3, [2.2, 2.2], 4),
+  f('q_info_kiosk', '小魚導覽立牌', '可愛Q版', 'floor', 110, 2, [0.87, 0.48]),
+  f('q_species_desk', '圖鑑點點桌', '可愛Q版', 'floor', 140, 2, [0.96, 0.66]),
+  f('q_ocean_lamp', '花朵海洋燈', '可愛Q版', 'floor', 90, 2, [0.66, 0.52]),
+  f('q_chandelier', '泡泡吊燈架', '可愛Q版', 'floor', 160, 2, [0.98, 1.04]),
+  f('q_planter', '圓圓盆景桌', '可愛Q版', 'floor', 90, 1, [1.03, 0.66]),
+  f('q_stanchion', '愛心排隊圍繩', '可愛Q版', 'floor', 50, 1, [1.83, 0.33]),
+  f('q_recycle_bin', 'Q版分類回收桶', '可愛Q版', 'floor', 40, 1, [0.92, 0.44]),
 ]
 
 /** The cute Q-style models (made by tools/asset-workshop) keep an ink outline in the hall and bounce like jelly. */
