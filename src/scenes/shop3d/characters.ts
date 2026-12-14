@@ -30,6 +30,9 @@ export const SINGLE_FRAME_VISITORS: ReadonlySet<string> = new Set([
   'visitor_worker',
 ])
 
+/** Characters that only have a standing picture (no `_walk_1`/`_walk_2` files): never ask the server for walk frames. */
+export const NO_WALK_FRAMES: ReadonlySet<string> = new Set(['helper_penguin'])
+
 /**
  * Where a character's full-body pictures live (under public/assets): `characters/<key>.webp` standing, and
  * optionally `characters/<key>_walk_1.webp`, `_walk_2.webp` for walking. Any may be missing; the hall then falls back.
@@ -37,7 +40,7 @@ export const SINGLE_FRAME_VISITORS: ReadonlySet<string> = new Set([
 export function charFiles(key: string): CharFiles {
   return {
     idle: `characters/${key}.webp`,
-    walk: SINGLE_FRAME_VISITORS.has(key)
+    walk: SINGLE_FRAME_VISITORS.has(key) || NO_WALK_FRAMES.has(key)
       ? []
       : Array.from({ length: WALK_FRAMES }, (_, i) => `characters/${key}_walk_${i + 1}.webp`),
   }

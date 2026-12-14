@@ -1,0 +1,160 @@
+/*
+ * 可愛Q版 UI tokens: the same candy-pastel, round, outlined look as the Q props in the hall.
+ * Every panel and button should use these variables (or the Q* components in src/ui/q) instead of its own colours.
+ */
+:root {
+  /* candy colours, taken from the hall palette (src/data/palette.ts) and pushed a little brighter for UI */
+  --q-cream: #fffaf0;
+  --q-cream-2: #fff3dc;
+  --q-panel: rgba(255, 250, 240, 0.95);
+  --q-pink: #ffa9b8;
+  --q-pink-deep: #e57a90;
+  --q-aqua: #9adbf2;
+  --q-aqua-deep: #5fb4d8;
+  --q-mint: #a6e6c4;
+  --q-mint-deep: #69c497;
+  --q-butter: #ffe28f;
+  --q-butter-deep: #e8b84a;
+  --q-peach: #ffc7ad;
+  --q-peach-deep: #ec9a78;
+  --q-lilac: #d9c8f5;
+  --q-lilac-deep: #a78fd8;
+  /* the ink outline of the 3D toon models (toonStyle.ts 0x263f5b) */
+  --q-line: #263f5b;
+  --q-ink: #24445c;
+  --q-ink-soft: #5d7a90;
+  /* shape */
+  --q-stroke: 2.5px;
+  --q-radius: 24px;
+  --q-radius-sm: 16px;
+  --q-lip: 4px; /* the darker "jelly bottom" under buttons */
+  --q-shadow: 0 6px 18px rgba(38, 63, 91, 0.16);
+  /* motion: an overshooting curve gives the Q彈 bounce on release (same feel as jelly.ts) */
+  --q-bounce: cubic-bezier(0.34, 1.8, 0.5, 1);
+  --q-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --q-font: 'Huninn', 'jf open 粉圓', system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+}
+
+/* A soft jelly button: outlined, candy fill, a darker lip underneath; squashes when pressed and bounces back. */
+.q-btn {
+  --q-fill: var(--q-cream);
+  --q-fill-deep: #e6d8bd;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.6rem;
+  padding: 0.35rem 1rem;
+  border: var(--q-stroke) solid var(--q-line);
+  border-radius: 999px;
+  background: var(--q-fill);
+  color: var(--q-ink);
+  box-shadow: 0 var(--q-lip) 0 var(--q-fill-deep), 0 calc(var(--q-lip) + 1px) 0 var(--q-line);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  transform-origin: 50% 100%;
+  transition: transform 0.38s var(--q-bounce), box-shadow 0.18s ease, filter 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.q-btn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.04);
+  filter: brightness(1.03);
+}
+.q-btn:active:not(:disabled) {
+  transform: translateY(var(--q-lip)) scale(1.06, 0.9);
+  box-shadow: 0 0 0 var(--q-fill-deep), 0 1px 0 var(--q-line);
+  transition-duration: 0.06s;
+}
+.q-btn:disabled {
+  opacity: 0.45;
+  filter: grayscale(0.4);
+}
+.q-btn:focus-visible {
+  outline: 3px solid var(--q-aqua-deep);
+  outline-offset: 3px;
+}
+.q-btn.q-round {
+  width: 3.1rem;
+  height: 3.1rem;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+.q-btn.is-pink { --q-fill: var(--q-pink); --q-fill-deep: var(--q-pink-deep); }
+.q-btn.is-aqua { --q-fill: var(--q-aqua); --q-fill-deep: var(--q-aqua-deep); }
+.q-btn.is-mint { --q-fill: var(--q-mint); --q-fill-deep: var(--q-mint-deep); }
+.q-btn.is-butter { --q-fill: var(--q-butter); --q-fill-deep: var(--q-butter-deep); }
+.q-btn.is-peach { --q-fill: var(--q-peach); --q-fill-deep: var(--q-peach-deep); }
+.q-btn.is-lilac { --q-fill: var(--q-lilac); --q-fill-deep: var(--q-lilac-deep); }
+
+/* A rounded cream card with the ink outline. */
+.q-card {
+  border: var(--q-stroke) solid var(--q-line);
+  border-radius: var(--q-radius);
+  background: var(--q-panel);
+  color: var(--q-ink);
+  box-shadow: 0 5px 0 rgba(38, 63, 91, 0.18), var(--q-shadow);
+}
+
+/* A little red-pink counter on a button's corner. */
+.q-badge {
+  position: absolute;
+  top: -0.45rem;
+  right: -0.45rem;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.3rem;
+  box-sizing: border-box;
+  border: 2px solid var(--q-line);
+  border-radius: 999px;
+  background: #ff6f8e;
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.05rem;
+  text-align: center;
+  animation: q-badge-bob 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Panels pop in like jelly. */
+.q-pop-in {
+  animation: q-pop-in 0.42s var(--q-pop) both;
+}
+/* A number that just went up gives a little hop. */
+.q-hop {
+  animation: q-hop 0.5s var(--q-bounce);
+}
+
+@keyframes q-pop-in {
+  0% { opacity: 0; transform: scale(0.85); }
+  60% { opacity: 1; transform: scale(1.03, 0.97); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes q-hop {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.18, 0.86); }
+  60% { transform: scale(0.94, 1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes q-badge-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-btn,
+  .q-btn:hover:not(:disabled),
+  .q-btn:active:not(:disabled) {
+    transition: none;
+    transform: none;
+  }
+  .q-pop-in,
+  .q-hop,
+  .q-badge {
+    animation: none;
+  }
+}

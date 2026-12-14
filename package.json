@@ -14,6 +14,7 @@
     "assets:q": "node tools/asset-workshop/export.mjs"
   },
   "dependencies": {
+    "@fontsource/huninn": "^5.3.2",
     "three": "^0.170.0",
     "vue": "^3.5.47"
   },

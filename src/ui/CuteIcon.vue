@@ -13,6 +13,11 @@ export type CuteIconName =
   | 'soundOff'
   | 'help'
   | 'layout'
+  | 'build'
+  | 'menu'
+  | 'map'
+  | 'home'
+  | 'sparkle'
 
 defineProps<{ name: CuteIconName; size?: number }>()
 </script>
@@ -126,6 +131,42 @@ defineProps<{ name: CuteIconName; size?: number }>()
       <rect x="6" y="20" width="10" height="10" rx="3" fill="#FFE66D" stroke="#6E4E0B" stroke-width="1.7" />
       <rect x="20" y="20" width="10" height="10" rx="3" fill="#8EE8A5" stroke="#1B5C35" stroke-width="1.7" />
     </template>
+    <!-- 佈置：圓圓小鎚子 -->
+    <template v-else-if="name === 'build'">
+      <rect x="15.5" y="14" width="5" height="17" rx="2.5" fill="#FFD9A8" stroke="#263F5B" stroke-width="1.8" />
+      <rect x="6" y="6" width="24" height="10" rx="5" fill="#FFA9B8" stroke="#263F5B" stroke-width="1.8" />
+      <circle cx="12" cy="11" r="1.4" fill="#263F5B" />
+      <circle cx="24" cy="11" r="1.4" fill="#263F5B" />
+      <ellipse cx="9.5" cy="13.2" rx="1.6" ry="1" fill="#FF6F8E" opacity="0.7" />
+      <ellipse cx="26.5" cy="13.2" rx="1.6" ry="1" fill="#FF6F8E" opacity="0.7" />
+    </template>
+
+    <!-- 選單：軟糖三條線 -->
+    <template v-else-if="name === 'menu'">
+      <rect x="5" y="5" width="26" height="26" rx="11" fill="#D9C8F5" stroke="#263F5B" stroke-width="1.8" />
+      <path d="M12 13.5H24M12 18H24M12 22.5H24" stroke="#263F5B" stroke-width="2.6" stroke-linecap="round" />
+    </template>
+
+    <!-- 地圖：摺紙地圖加愛心圖釘 -->
+    <template v-else-if="name === 'map'">
+      <path d="M5 10L13 7L23 10L31 7V27L23 30L13 27L5 30V10Z" fill="#A6E6C4" stroke="#263F5B" stroke-width="1.8" stroke-linejoin="round" />
+      <path d="M13 7V27M23 10V30" stroke="#263F5B" stroke-width="1.4" opacity="0.5" />
+      <path d="M18 23C18 23 12.5 18.6 12.5 15.2C12.5 13.2 14 11.8 15.7 11.8C16.8 11.8 17.6 12.4 18 13.2C18.4 12.4 19.2 11.8 20.3 11.8C22 11.8 23.5 13.2 23.5 15.2C23.5 18.6 18 23 18 23Z" fill="#FF6F8E" stroke="#263F5B" stroke-width="1.6" stroke-linejoin="round" />
+    </template>
+
+    <!-- 回展館：圓屋頂小房子 -->
+    <template v-else-if="name === 'home'">
+      <path d="M5.5 17.5L18 7L30.5 17.5" fill="#FFA9B8" stroke="#263F5B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+      <rect x="9" y="16" width="18" height="15" rx="4" fill="#FFF3DC" stroke="#263F5B" stroke-width="1.8" />
+      <rect x="15" y="22" width="6" height="9" rx="3" fill="#9ADBF2" stroke="#263F5B" stroke-width="1.6" />
+    </template>
+
+    <!-- 畫質：閃亮星星 -->
+    <template v-else-if="name === 'sparkle'">
+      <path d="M18 5C19.3 12 24 16.7 31 18C24 19.3 19.3 24 18 31C16.7 24 12 19.3 5 18C12 16.7 16.7 12 18 5Z" fill="#FFE28F" stroke="#263F5B" stroke-width="1.8" stroke-linejoin="round" />
+      <circle cx="16" cy="17" r="1.2" fill="#263F5B" />
+      <circle cx="20" cy="17" r="1.2" fill="#263F5B" />
+    </template>
   </svg>
 </template>
 
@@ -133,6 +174,6 @@ defineProps<{ name: CuteIconName; size?: number }>()
 .cute-svg {
   display: block;
   flex-shrink: 0;
-  filter: drop-shadow(0 2px 3px rgba(0, 12, 26, 0.32));
+  filter: drop-shadow(0 1.5px 0 rgba(38, 63, 91, 0.25));
 }
 </style>
