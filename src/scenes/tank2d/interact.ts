@@ -1,9 +1,8 @@
 /** What the player's finger does in the tank right now. */
 export type ToolState =
-  | { tool: 'pet' }
-  | { tool: 'feed'; foodId: string }
+  /** Tap a fish to collect its coins; holding a food (foodId) feeds it at the same time. */
+  | { tool: 'care'; foodId: string | null }
   | { tool: 'scrape' }
-  | { tool: 'heal' }
   | { tool: 'tease' }
   | { tool: 'net' }
   | { tool: 'decor'; itemId: string | null }

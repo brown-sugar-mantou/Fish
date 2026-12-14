@@ -26,7 +26,7 @@ const speciesSeen = (s: SaveData) =>
 
 /** In the order a new player should meet them: cheap and near first, long-term last. */
 export const GOALS: readonly Goal[] = [
-  { id: 'decor_1', text: '替魚缸擺一件裝飾', hint: '到進貨商店買裝飾，再用 2D 魚缸的「裝飾」放進去', reward: 20, need: 1, measure: (s) => s.decor.length },
+  { id: 'decor_1', text: '替魚缸擺一件裝飾', hint: '到進貨商店買裝飾，再用 2D 魚缸的「更多 → 裝飾」放進去', reward: 20, need: 1, measure: (s) => s.decor.length },
   { id: 'fish_8', text: '館裡養到 8 條魚', hint: '商店可以買成魚，金幣從魚身上收', reward: 30, need: 8, measure: (s) => s.fish.length },
   { id: 'decor_each', text: '三個展間都擺上裝飾', hint: '淡水、珊瑚、深海各放一件', reward: 50, need: ZONES.length, measure: (s) => new Set(s.decor.map((d) => d.zone)).size },
   { id: 'scraper', text: '買下自動擦缸機', hint: '商店的「道具」分頁，300 幣', reward: 40, need: 1, measure: owns(AUTO_SCRAPER_ID) },

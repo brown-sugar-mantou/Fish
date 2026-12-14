@@ -1,14 +1,14 @@
 import { createFish } from '../src/sim/fish'
-import type { SaveData, StorageLike } from '../src/storage/types'
+import { SAVE_VERSION, type SaveData, type StorageLike } from '../src/storage/types'
 
 export const NOW = 1_800_000_000_000
 
 export function sampleSave(): SaveData {
   return {
-    version: 1,
+    version: SAVE_VERSION,
     savedAt: NOW,
     openedAt: NOW - 1_000_000,
-    player: { name: '小魚館', coins: 120, hearts: 3, avatar: 'keeper_01' },
+    player: { name: '小魚館', coins: 120, avatar: 'keeper_01' },
     inventory: { food_basic: 2 },
     decor: [],
     dirt: { freshwater: 0, coral: 0, deepsea: 0 },

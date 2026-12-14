@@ -1,13 +1,12 @@
 import { fishPrice, sellPrice } from '../data/economy'
-import { RECIPES, PEARLS, pearlIdFor, AUTO_COLLECTOR_ID, AUTO_FEEDER_ID, AUTO_FEED_BELOW, AUTO_SCRAPER_ID, AUTO_SCRAPE_CAP, FOODS, getItem, isDecor, isFood, isGadget, MAX_DECOR_PER_ZONE } from '../data/items'
+import { PEARL, AUTO_COLLECTOR_ID, AUTO_FEEDER_ID, AUTO_FEED_BELOW, AUTO_SCRAPER_ID, AUTO_SCRAPE_CAP, FOODS, getItem, isDecor, isFood, isGadget, MAX_DECOR_PER_ZONE } from '../data/items'
 import { SPECIES } from '../data/species'
 import type { Zone } from '../data/types'
 import { displayCap } from './tanks'
-import { SIM_CONFIG } from '../sim/config'
 import { createFish, feed, growBy } from '../sim/fish'
 import type { SaveData } from '../storage/types'
 
-export type EconomyErrorCode = 'poor' | 'not-for-sale' | 'no-stock' | 'not-found' | 'full' | 'full-stomach' | 'not-sick' | 'owned' | 'not-done' | 'claimed' | 'display-full' | 'too-young' | 'locked' | 'cooling' | 'market-open' | 'need-stars' | 'furniture-limit' | 'blocked' | 'bad-mount' | 'cap-in-use' | 'tank-limit' | 'bad-zone'
+export type EconomyErrorCode = 'poor' | 'not-for-sale' | 'no-stock' | 'not-found' | 'full' | 'full-stomach' | 'few-pearls' | 'owned' | 'not-done' | 'claimed' | 'display-full' | 'too-young' | 'locked' | 'cooling' | 'market-open' | 'need-stars' | 'furniture-limit' | 'blocked' | 'bad-mount' | 'cap-in-use' | 'tank-limit' | 'bad-zone'
 
 export class EconomyError extends Error {
   constructor(readonly code: EconomyErrorCode) {
@@ -77,11 +76,13 @@ export function buyItem(save: SaveData, itemId: string): SaveData {
   const item = getItem(itemId)
   if (!item) throw new EconomyError('not-found')
   if (isGadget(item) && (save.inventory[itemId] ?? 0) >= 1) throw new EconomyError('owned')
+  if (isFood(item) && item.pearlPrice) {
+    if ((save.inventory[PEARL.id] ?? 0) < item.pearlPrice) throw new EconomyError('few-pearls')
+    return withInventory(withInventory(save, PEARL.id, -item.pearlPrice), itemId, 1)
+  }
   if (save.player.coins < item.price) throw new EconomyError('poor')
   return withInventory(withCoins(save, save.player.coins - item.price), itemId, 1)
 }
-
-const zoneOfSpecies = (speciesId: number) => SPECIES.find((s) => s.id === speciesId)?.zone
 
 export function feedFish(save: SaveData, fishId: string, foodId: string, now: number = Date.now()): SaveData {
   const food = getItem(foodId)
@@ -90,32 +91,14 @@ export function feedFish(save: SaveData, fishId: string, foodId: string, now: nu
   if (!target) throw new EconomyError('not-found')
   if ((save.inventory[foodId] ?? 0) < 1) throw new EconomyError('no-stock')
   const effect = food.effect
-  if (effect?.kind === 'vitality') {
-    const zone = zoneOfSpecies(target.speciesId)
-    const sameTank = (f: SaveData['fish'][number]) => zoneOfSpecies(f.speciesId) === zone
-    if (save.fish.filter(sameTank).every((f) => f.satiety >= 95)) throw new EconomyError('full-stomach')
-    const filled = { ...save, fish: save.fish.map((f) => (sameTank(f) ? { ...f, satiety: 100 } : f)) }
-    return withInventory(mapFish(filled, fishId, (f) => ({ ...f, intimacy: f.intimacy + 1 })), foodId, -1)
-  }
   if (target.satiety >= 95) throw new EconomyError('full-stomach')
   const fed = mapFish(save, fishId, (f) => {
     let out = { ...feed(f, food.satiety), intimacy: f.intimacy + 1 }
     if (effect?.kind === 'grow') out = growBy(out, effect.ms)
     else if (effect?.kind === 'shine') out = { ...out, shine: { mult: Math.max(effect.mult, f.shine && now < f.shine.until ? f.shine.mult : 0), until: now + effect.ms } }
-    else if (effect?.kind === 'pearl') out = { ...out, pearlUntil: now + effect.ms }
     return out
   })
   return withInventory(fed, foodId, -1)
-}
-
-/** Make a secret mix from its recipe: the ingredients are used up. */
-export function craft(save: SaveData, recipeId: string): SaveData {
-  const recipe = RECIPES.find((r) => r.id === recipeId)
-  if (!recipe) throw new EconomyError('not-found')
-  for (const [id, n] of Object.entries(recipe.needs)) if ((save.inventory[id] ?? 0) < n) throw new EconomyError('no-stock')
-  let out = save
-  for (const [id, n] of Object.entries(recipe.needs)) out = withInventory(out, id, -n)
-  return withInventory(out, recipe.makes, 1)
 }
 
 /**
@@ -135,26 +118,23 @@ export function autoFeed(save: SaveData): SaveData {
   return out
 }
 
-/** Take the whole pearls out of these fish and into the inventory, each in the colour of its tank. */
+/** Take the whole pearls out of these fish and into the inventory. */
 function gatherPearls(save: SaveData, only?: string): SaveData {
   let out = save
   const fish = save.fish.map((f) => {
     if (only !== undefined && f.id !== only) return f
     const whole = Math.floor(f.pearlPool)
-    const zone = zoneOfSpecies(f.speciesId)
-    if (whole < 1 || !zone) return f
-    out = withInventory(out, pearlIdFor(zone), whole)
+    if (whole < 1) return f
+    out = withInventory(out, PEARL.id, whole)
     return { ...f, pearlPool: Math.round((f.pearlPool - whole) * 1e6) / 1e6 }
   })
   return out === save && fish.every((f, i) => f === save.fish[i]) ? save : { ...out, fish }
 }
 
 /** Sell one pearl from the inventory. */
-export function sellPearl(save: SaveData, pearlId: string): SaveData {
-  const pearl = PEARLS.find((p) => p.id === pearlId)
-  if (!pearl) throw new EconomyError('not-found')
-  if ((save.inventory[pearlId] ?? 0) < 1) throw new EconomyError('no-stock')
-  return withInventory(withCoins(save, save.player.coins + pearl.price), pearlId, -1)
+export function sellPearl(save: SaveData): SaveData {
+  if ((save.inventory[PEARL.id] ?? 0) < 1) throw new EconomyError('no-stock')
+  return withInventory(withCoins(save, save.player.coins + PEARL.price), PEARL.id, -1)
 }
 
 /** What the auto collector does: all whole coins the fish have earned go into the purse. */
@@ -173,20 +153,6 @@ export function autoScrape(save: SaveData): SaveData {
   if (Object.values(save.dirt).every((d) => d <= AUTO_SCRAPE_CAP)) return save
   const dirt = Object.fromEntries(Object.entries(save.dirt).map(([z, d]) => [z, Math.min(d, AUTO_SCRAPE_CAP)])) as SaveData['dirt']
   return { ...save, dirt }
-}
-
-/** Use a first-aid potion on a sick fish. */
-export function healFish(save: SaveData, fishId: string): SaveData {
-  const fish = save.fish.find((f) => f.id === fishId)
-  if (!fish) throw new EconomyError('not-found')
-  if ((save.inventory.potion ?? 0) < 1) throw new EconomyError('no-stock')
-  if (fish.sickUntil === null) throw new EconomyError('not-sick')
-  const cured = mapFish(save, fishId, (f) => ({
-    ...f,
-    sickUntil: null,
-    satiety: Math.max(f.satiety, SIM_CONFIG.healSatietyFloor),
-  }))
-  return withInventory(cured, 'potion', -1)
 }
 
 /** Move the whole coins a fish has earned into the purse; the fraction stays in its pool. */

@@ -3,12 +3,10 @@ export const SIM_CONFIG = {
   stageMs: { egg: 300_000, fry: 900_000, juvenile: 1_800_000 },
   /** Satiety (0-100) lost per millisecond once hatched: empty after 20 hours. */
   satietyDecayPerMs: 100 / (20 * 3_600_000),
-  /** A sick fish that has food gets better on its own after this long. It never dies. */
-  sickRecoverMs: 43_200_000,
-  /** Below this satiety a fish is shown as hungry, a warning before it gets sick. */
+  /** A starving fish goes listless (沒精神); once fed it perks up again after this long. It never dies. */
+  sickRecoverMs: 3_600_000,
+  /** Below this satiety a fish is shown as hungry, a warning before it goes listless. */
   warnSatiety: 25,
-  /** A first-aid potion leaves a fish with at least this much satiety, so it does not fall sick again at once. */
-  healSatietyFloor: 30,
   /** How long a fish lives, counted from the egg. It then leaves as a memorial pearl; 45 days, so time away costs nothing real. */
   lifespanMs: 45 * 86_400_000,
   /** Dirt (0-100) a tank gains per millisecond: completely dirty after 12 hours. */

@@ -3,7 +3,8 @@ import type { Ground } from '../scenes/shop3d/plaza'
 import type { Zone } from '../data/types'
 import type { FishState } from '../sim/fish'
 
-export const SAVE_VERSION = 1
+/** 2: one pearl, three foods, no potion, no hearts (2026-12 simplification). Older saves start a new game. */
+export const SAVE_VERSION = 2
 
 /** What is left of a fish that lived its whole life: kept in the memorial book. */
 export interface MemorialPearl {
@@ -28,7 +29,7 @@ export interface SaveData {
   savedAt: number
   openedAt: number
   /** avatar is a keeper id, or null until the player has created a character. */
-  player: { name: string; coins: number; hearts: number; avatar: string | null; outfit?: string | null }
+  player: { name: string; coins: number; avatar: string | null; outfit?: string | null }
   fish: FishState[]
   /** Items owned but not placed (foods and decorations): item id to count. */
   inventory: Record<string, number>
@@ -78,7 +79,7 @@ export interface InteractiveResultsSave {
   machineCoins: Record<string, number>
 }
 
-export type SaveErrorCode = 'corrupt' | 'newer-version' | 'storage-unavailable' | 'invalid-code'
+export type SaveErrorCode = 'corrupt' | 'old-version' | 'newer-version' | 'storage-unavailable' | 'invalid-code'
 
 export class SaveError extends Error {
   constructor(message: string, readonly code: SaveErrorCode) {

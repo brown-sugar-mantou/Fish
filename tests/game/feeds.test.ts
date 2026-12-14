@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { FOODS, RECIPES, getItem } from '../../src/data/items'
+import { FOODS, PEARL, getItem } from '../../src/data/items'
 import { SIM_CONFIG } from '../../src/sim/config'
 import { createFish, growBy, tickFish } from '../../src/sim/fish'
-import { autoFeed, craft, feedFish, EconomyError } from '../../src/game/economy'
+import { autoFeed, buyItem, feedFish, EconomyError } from '../../src/game/economy'
 import { AUTO_FEEDER_ID } from '../../src/data/items'
 import { parseSave } from '../../src/storage/migrate'
 import { NOW, sampleSave } from '../helpers'
@@ -15,12 +15,30 @@ const code = (fn: () => unknown) => {
 }
 
 describe('food list', () => {
-  it('has the four everyday foods and two secret mixes, each with a distinct id', () => {
-    expect(new Set(FOODS.map((f) => f.id)).size).toBe(FOODS.length)
-    for (const id of ['food_basic', 'food_shrimp', 'food_sparkle', 'food_jelly', 'feed_spotlight', 'feed_vitality']) expect(getItem(id), id).toBeDefined()
+  it('has three foods: basic, grow and the special mix', () => {
+    expect(FOODS.map((f) => f.id)).toEqual(['food_basic', 'food_grow', 'food_special'])
+    for (const old of ['food_shrimp', 'food_sparkle', 'food_jelly', 'feed_spotlight', 'feed_vitality']) expect(getItem(old), old).toBeUndefined()
   })
-  it('the secret mixes cannot be bought', () => {
-    expect(FOODS.filter((f) => f.forSale === false).map((f) => f.id).sort()).toEqual(['feed_spotlight', 'feed_vitality'])
+  it('only the special mix costs pearls', () => {
+    expect(FOODS.filter((f) => f.pearlPrice).map((f) => f.id)).toEqual(['food_special'])
+  })
+})
+
+describe('buying the special mix with pearls', () => {
+  it('takes the pearls and leaves the coins alone', () => {
+    const s = { ...sampleSave(), inventory: { [PEARL.id]: 3 } }
+    const out = buyItem(s, 'food_special')
+    expect(out.inventory).toEqual({ [PEARL.id]: 1, food_special: 1 })
+    expect(out.player.coins).toBe(s.player.coins)
+  })
+  it('refuses without enough pearls, even with plenty of coins', () => {
+    const s = { ...sampleSave(), player: { ...sampleSave().player, coins: 9999 }, inventory: { [PEARL.id]: 1 } }
+    expect(code(() => buyItem(s, 'food_special'))).toBe('few-pearls')
+  })
+  it('everyday foods still cost coins', () => {
+    const out = buyItem(sampleSave(), 'food_grow')
+    expect(out.player.coins).toBe(sampleSave().player.coins - 15)
+    expect(out.inventory.food_grow).toBe(1)
   })
 })
 
@@ -42,91 +60,41 @@ describe('growBy', () => {
 })
 
 describe('feeding with effects', () => {
-  it('shrimp pellets speed up growth', () => {
-    const s = { ...sampleSave(), fish: [{ ...createFish('a', 1, 'fry'), satiety: 10 }], inventory: { food_shrimp: 1 } }
-    const out = feedFish(s, 'a', 'food_shrimp', NOW)
+  it('grow food speeds up growth', () => {
+    const s = { ...sampleSave(), fish: [{ ...createFish('a', 1, 'fry'), satiety: 10 }], inventory: { food_grow: 1 } }
+    const out = feedFish(s, 'a', 'food_grow', NOW)
     expect(out.fish[0].stageElapsedMs).toBeGreaterThan(0)
   })
-  it('sparkle powder makes the fish earn more for a while, and the boost wears off', () => {
-    const s = { ...sampleSave(), fish: [hungry('a')], inventory: { food_sparkle: 1 } }
-    const out = feedFish(s, 'a', 'food_sparkle', NOW)
-    expect(out.fish[0].shine).toEqual({ mult: 1.35, until: NOW + 30 * MIN })
+  it('the special mix makes the fish earn more for a while, and the boost wears off', () => {
+    const s = { ...sampleSave(), fish: [hungry('a')], inventory: { food_special: 1 } }
+    const out = feedFish(s, 'a', 'food_special', NOW)
+    expect(out.fish[0].shine).toEqual({ mult: 1.5, until: NOW + 30 * MIN })
+    expect(out.inventory.food_special).toBeUndefined()
     const boosted = tickFish({ ...out.fish[0], satiety: 100 }, MIN, NOW + MIN, 1e-4)
     const plain = tickFish({ ...createFish('a', 1, 'adult'), satiety: 100 }, MIN, NOW + MIN, 1e-4)
-    expect(boosted.coinPool).toBeCloseTo(plain.coinPool * 1.35, 6)
+    expect(boosted.coinPool).toBeCloseTo(plain.coinPool * 1.5, 6)
     const later = tickFish({ ...out.fish[0], satiety: 100 }, MIN, NOW + 31 * MIN, 1e-4)
     expect(later.coinPool).toBeCloseTo(plain.coinPool, 6)
-  })
-  it('jelly balls double the pearl rate for a while', () => {
-    const s = { ...sampleSave(), fish: [hungry('a')], inventory: { food_jelly: 1 } }
-    const out = feedFish(s, 'a', 'food_jelly', NOW)
-    expect(out.fish[0].pearlUntil).toBe(NOW + 30 * MIN)
-    const h = SIM_CONFIG.pearlEveryMs / 4
-    const boosted = tickFish({ ...out.fish[0], satiety: 100 }, h, NOW + 1, 1e-6)
-    expect(boosted.pearlPool).toBeCloseTo(0.5, 4)
-  })
-  it('the spotlight mix is stronger than sparkle powder', () => {
-    const s = { ...sampleSave(), fish: [hungry('a')], inventory: { feed_spotlight: 1 } }
-    expect(feedFish(s, 'a', 'feed_spotlight', NOW).fish[0].shine?.mult).toBe(1.5)
-  })
-  it('the vitality mix fills every fish of that tank and no other tank', () => {
-    const s = {
-      ...sampleSave(),
-      fish: [hungry('a', 1), hungry('b', 2), hungry('c', 36)],
-      inventory: { feed_vitality: 1 },
-    }
-    const out = feedFish(s, 'a', 'feed_vitality', NOW)
-    expect(out.fish.map((f) => f.satiety)).toEqual([100, 100, 10])
-    expect(out.inventory.feed_vitality).toBeUndefined()
-  })
-  it('the vitality mix refuses when the whole tank is already full', () => {
-    const full = (id: string, sp: number) => ({ ...createFish(id, sp, 'adult'), satiety: 100 })
-    const s = { ...sampleSave(), fish: [full('a', 1), full('b', 2)], inventory: { feed_vitality: 1 } }
-    expect(code(() => feedFish(s, 'a', 'feed_vitality', NOW))).toBe('full-stomach')
   })
 })
 
 describe('auto feeder', () => {
-  it('only uses the everyday foods and never spends a special one', () => {
-    const s = {
-      ...sampleSave(),
-      fish: [hungry('a')],
-      inventory: { [AUTO_FEEDER_ID]: 1, food_sparkle: 3, feed_spotlight: 2 },
-    }
+  it('only uses the everyday foods and never spends the special mix', () => {
+    const s = { ...sampleSave(), fish: [hungry('a')], inventory: { [AUTO_FEEDER_ID]: 1, food_special: 2 } }
     expect(autoFeed(s)).toBe(s)
   })
-})
-
-describe('crafting', () => {
-  it('has two recipes whose product exists and cannot be bought', () => {
-    expect(RECIPES.length).toBe(2)
-    for (const r of RECIPES) {
-      const made = getItem(r.makes)
-      expect(made, r.id).toBeDefined()
-      for (const need of Object.keys(r.needs)) expect(getItem(need) ?? { id: need }, need).toBeDefined()
-    }
-  })
-  it('uses up the ingredients and adds the product', () => {
-    const s = { ...sampleSave(), inventory: { food_sparkle: 2, pearl_white: 1 } }
-    const out = craft(s, 'recipe_spotlight')
-    expect(out.inventory).toEqual({ food_sparkle: 1, feed_spotlight: 1 })
-  })
-  it('refuses when something is missing, and for an unknown recipe', () => {
-    expect(code(() => craft({ ...sampleSave(), inventory: { food_sparkle: 1 } }, 'recipe_spotlight'))).toBe('no-stock')
-    expect(code(() => craft(sampleSave(), 'nope'))).toBe('not-found')
+  it('uses the cheapest everyday food first', () => {
+    const s = { ...sampleSave(), fish: [hungry('a')], inventory: { [AUTO_FEEDER_ID]: 1, food_basic: 1, food_grow: 1 } }
+    expect(autoFeed(s).inventory).toEqual({ [AUTO_FEEDER_ID]: 1, food_grow: 1 })
   })
 })
 
 describe('saving', () => {
-  it('old fish get no boosts, and junk is rejected', () => {
+  it('fish get no boost by default, and junk is rejected', () => {
     const raw = JSON.parse(JSON.stringify(sampleSave()))
     expect(parseSave(raw).fish[0].shine).toBeNull()
-    expect(parseSave(raw).fish[0].pearlUntil).toBeNull()
-    raw.fish[0].shine = { mult: 1.35, until: 5 }
-    raw.fish[0].pearlUntil = 9
-    const f = parseSave(raw).fish[0]
-    expect(f.shine).toEqual({ mult: 1.35, until: 5 })
-    expect(f.pearlUntil).toBe(9)
+    raw.fish[0].shine = { mult: 1.5, until: 5 }
+    expect(parseSave(raw).fish[0].shine).toEqual({ mult: 1.5, until: 5 })
     raw.fish[0].shine = { mult: 'x' }
     expect(() => parseSave(raw)).toThrow()
   })

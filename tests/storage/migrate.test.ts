@@ -38,8 +38,12 @@ describe('parseSave', () => {
     expect(codeOf(() => parseSave(dup))).toBe('corrupt')
   })
 
+  it('reports a version 1 save (before one pearl and no potion) as old-version, so a new game starts', () => {
+    expect(codeOf(() => parseSave({ ...sampleSave(), version: 1 }))).toBe('old-version')
+  })
+
   it('reports a save from a newer version as newer-version, even if its shape differs', () => {
-    expect(codeOf(() => parseSave({ version: 2, somethingNew: true }))).toBe('newer-version')
+    expect(codeOf(() => parseSave({ version: 3, somethingNew: true }))).toBe('newer-version')
   })
 
   it('is a SaveError', () => {

@@ -23,11 +23,9 @@ function parseFish(raw: unknown, i: number): FishState {
   if (raw.shown !== undefined && typeof raw.shown !== 'boolean') throw corrupt(`fish[${i}].shown`)
   const shine = raw.shine ?? null
   if (shine !== null && (!isObj(shine) || !isNum(shine.mult) || !isNum(shine.until))) throw corrupt(`fish[${i}].shine`)
-  if (raw.pearlUntil !== undefined && raw.pearlUntil !== null && !isNum(raw.pearlUntil)) throw corrupt(`fish[${i}].pearlUntil`)
   return {
     ...(raw as unknown as FishState),
     shine: shine === null ? null : { mult: (shine as { mult: number }).mult, until: (shine as { until: number }).until },
-    pearlUntil: (raw.pearlUntil as number | null | undefined) ?? null,
     shown: raw.shown === undefined ? (undefined as unknown as boolean) : (raw.shown as boolean),
     coinPool: raw.coinPool === undefined ? 0 : (raw.coinPool as number),
     pearlPool: raw.pearlPool === undefined ? 0 : (raw.pearlPool as number),
@@ -169,12 +167,14 @@ export function parseSave(raw: unknown): SaveData {
   if (!isObj(raw)) throw corrupt('not an object')
   const { version } = raw
   if (!isNum(version) || !Number.isInteger(version) || version < 1) throw corrupt('version')
+  // Saves from before the simplified economy are not converted: the player starts a new game.
+  if (version < SAVE_VERSION) throw new SaveError(`Save version ${version} is older than supported ${SAVE_VERSION}`, 'old-version')
   if (version > SAVE_VERSION) {
     throw new SaveError(`Save version ${version} is newer than supported ${SAVE_VERSION}`, 'newer-version')
   }
   if (!isNum(raw.savedAt) || !isNum(raw.openedAt)) throw corrupt('timestamps')
   const player = raw.player
-  if (!isObj(player) || typeof player.name !== 'string' || !isNum(player.coins) || !isNum(player.hearts)) {
+  if (!isObj(player) || typeof player.name !== 'string' || !isNum(player.coins)) {
     throw corrupt('player')
   }
   if (player.avatar !== undefined && player.avatar !== null && typeof player.avatar !== 'string') throw corrupt('player.avatar')
@@ -193,7 +193,6 @@ export function parseSave(raw: unknown): SaveData {
     player: {
       name: player.name,
       coins: player.coins,
-      hearts: player.hearts,
       avatar: (player.avatar as string | null | undefined) ?? null,
       ...(typeof player.outfit === 'string' ? { outfit: player.outfit } : {}),
       ...(player.qChar && typeof player.qChar === 'object' ? { qChar: player.qChar as Record<string, unknown> } : {}),

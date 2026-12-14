@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { existsSync } from 'node:fs'
-import { DECOR, FOODS, MEDICINES, getItem, isDecor, isFood, isMedicine, MAX_DECOR_PER_ZONE } from '../../src/data/items'
+import { DECOR, FOODS, PEARL, getItem, isDecor, isFood, MAX_DECOR_PER_ZONE } from '../../src/data/items'
 import { assetUrl } from '../../src/data/assets'
 
 describe('item catalog', () => {
   it('has unique ids', () => {
-    const ids = [...FOODS, ...MEDICINES, ...DECOR].map((i) => i.id)
+    const ids = [...FOODS, ...DECOR].map((i) => i.id)
     expect(new Set(ids).size).toBe(ids.length)
   })
 
@@ -18,12 +18,14 @@ describe('item catalog', () => {
 
   it('points every item at an image that exists', () => {
     for (const d of DECOR) expect(existsSync(`public/assets/${d.file}`), d.file).toBe(true)
-    for (const f of [...FOODS, ...MEDICINES]) expect(existsSync(`public/assets/${f.icon}`), f.icon).toBe(true)
+    expect(existsSync(`public/assets/${PEARL.icon}`)).toBe(true)
+    for (const f of FOODS) expect(existsSync(`public/assets/${f.icon}`), f.icon).toBe(true)
   })
 
   it('prices foods and decor as designed', () => {
     expect(getItem('food_basic')).toMatchObject({ price: 5, satiety: 40, zh: '普通飼料' })
-    expect(getItem('food_shrimp')).toMatchObject({ price: 15, satiety: 80 })
+    expect(getItem('food_grow')).toMatchObject({ price: 15, satiety: 80, zh: '成長飼料' })
+    expect(getItem('food_special')).toMatchObject({ pearlPrice: 2, zh: '閃亮特調' })
     expect(DECOR.every((d) => d.price === 30)).toBe(true)
     expect(MAX_DECOR_PER_ZONE).toBe(12)
   })
@@ -41,11 +43,7 @@ describe('item catalog', () => {
     expect(assetUrl('icon_coin.webp')).toMatch(/assets\/icon_coin\.webp$/)
   })
 
-  it('has a 20-coin first-aid potion that is neither food nor decor', () => {
-    const potion = getItem('potion')!
-    expect(potion).toMatchObject({ zh: '急救藥水', price: 20, icon: 'icon_tool_potion.webp' })
-    expect(isMedicine(potion)).toBe(true)
-    expect(isFood(potion)).toBe(false)
-    expect(isDecor(potion)).toBe(false)
+  it('has no first-aid potion any more', () => {
+    expect(getItem('potion')).toBeUndefined()
   })
 })

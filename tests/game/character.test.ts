@@ -11,7 +11,7 @@ const fresh = () => ({ ...sampleSave(), player: { ...sampleSave().player, avatar
 describe('createCharacter', () => {
   it('sets the name and the avatar and leaves the rest of the player alone', () => {
     const out = createCharacter(fresh(), '小魚', 'keeper_03')
-    expect(out.player).toEqual({ name: '小魚', coins: 120, hearts: 3, avatar: 'keeper_03' })
+    expect(out.player).toEqual({ name: '小魚', coins: 120, avatar: 'keeper_03' })
   })
 
   it('trims spaces around the name', () => {

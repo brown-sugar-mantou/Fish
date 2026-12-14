@@ -1,4 +1,4 @@
-import { PEARLS } from '../data/items'
+import { PEARL } from '../data/items'
 import { SPECIES } from '../data/species'
 import type { Zone } from '../data/types'
 import { careCount } from '../sim/fish'
@@ -40,25 +40,20 @@ export interface Order {
 const zoneOf = new Map(SPECIES.map((s) => [s.id, s.zone]))
 const onDisplay = (save: SaveData, zone: Zone) => save.fish.filter((f) => f.shown && zoneOf.get(f.speciesId) === zone)
 const kinds = (fish: SaveData['fish']) => new Set(fish.map((f) => f.speciesId)).size
-const pearlCount = (save: SaveData) => PEARLS.reduce((sum, p) => sum + (save.inventory[p.id] ?? 0), 0)
+const pearlCount = (save: SaveData) => save.inventory[PEARL.id] ?? 0
 
 function takePearls(save: SaveData, n: number): SaveData {
   const inventory = { ...save.inventory }
-  let left = n
-  for (const p of PEARLS) {
-    const use = Math.min(left, inventory[p.id] ?? 0)
-    if (use === 0) continue
-    left -= use
-    if (inventory[p.id] - use > 0) inventory[p.id] -= use
-    else delete inventory[p.id]
-  }
+  const left = (inventory[PEARL.id] ?? 0) - n
+  if (left > 0) inventory[PEARL.id] = left
+  else delete inventory[PEARL.id]
   return { ...save, inventory }
 }
 
 export const ORDERS: readonly Order[] = [
   { id: 'school_trip', zh: '國小海洋校外教學', story: '珊瑚展廳展出 3 種不同的魚，讓小朋友認識珊瑚礁', minStars: 1, need: 3, coins: 120, rep: 10, cooldownMs: 2 * HOUR, measure: (s) => kinds(onDisplay(s, 'coral')) },
-  { id: 'pearl_restock', zh: '商店補貨：珍珠周邊', story: '商店想做珍珠小物，需要 3 顆珍珠（任何顏色）', minStars: 1, need: 3, coins: 120, rep: 8, cooldownMs: 3 * HOUR, measure: pearlCount, take: (s) => takePearls(s, 3) },
-  { id: 'care_check', zh: '衛生局巡檢', story: '館裡至少 8 條魚，而且每一條都吃得飽、沒生病', minStars: 1, need: 8, coins: 100, rep: 8, cooldownMs: 2 * HOUR, measure: (s) => (careCount(s.fish) === 0 ? s.fish.length : 0) },
+  { id: 'pearl_restock', zh: '商店補貨：珍珠周邊', story: '商店想做珍珠小物，需要 3 顆珍珠', minStars: 1, need: 3, coins: 120, rep: 8, cooldownMs: 3 * HOUR, measure: pearlCount, take: (s) => takePearls(s, 3) },
+  { id: 'care_check', zh: '衛生局巡檢', story: '館裡至少 8 條魚，而且每一條都吃得飽、有精神', minStars: 1, need: 8, coins: 100, rep: 8, cooldownMs: 2 * HOUR, measure: (s) => (careCount(s.fish) === 0 ? s.fish.length : 0) },
   { id: 'forest_class', zh: '森林生態班', story: '淡水展廳展出 5 種不同的魚', minStars: 2, need: 5, coins: 150, rep: 12, cooldownMs: 2 * HOUR, measure: (s) => kinds(onDisplay(s, 'freshwater')) },
   { id: 'blue_jelly', zh: '夜間水母藍光秀', story: '深海展廳的三個水母管都要有魚', minStars: 2, need: 3, coins: 160, rep: 15, cooldownMs: 2 * HOUR, measure: (s) => onDisplay(s, 'deepsea').length },
   { id: 'grand_tour', zh: '貴賓全館導覽', story: '全館一共展出 12 條魚，讓貴賓逛得過癮', minStars: 3, need: 12, coins: 300, rep: 25, cooldownMs: 3 * HOUR, measure: (s) => s.fish.filter((f) => f.shown).length },

@@ -8,7 +8,7 @@ const NOW = 1_800_000_000_000
 describe('createFish', () => {
   it('starts as a full, content egg by default', () => {
     expect(createFish('a', 3)).toEqual({
-      id: 'a', speciesId: 3, stage: 'egg', stageElapsedMs: 0, ageMs: 0, satiety: 100, intimacy: 0, sickUntil: null, coinPool: 0, pearlPool: 0, shine: null, pearlUntil: null, shown: false,
+      id: 'a', speciesId: 3, stage: 'egg', stageElapsedMs: 0, ageMs: 0, satiety: 100, intimacy: 0, sickUntil: null, coinPool: 0, pearlPool: 0, shine: null, shown: false,
     })
   })
 })
@@ -51,7 +51,7 @@ describe('tickFish hunger', () => {
     expect(half.sickUntil).toBeNull()
     const empty = tickFish(createFish('a', 1, 'adult'), 20 * HOUR, NOW)
     expect(empty.satiety).toBe(0)
-    expect(empty.sickUntil).toBe(NOW + 12 * HOUR)
+    expect(empty.sickUntil).toBe(NOW + HOUR)
   })
 
   it('does not drain an egg while it is still an egg', () => {
@@ -65,7 +65,7 @@ describe('tickFish hunger', () => {
 
   it('keeps pushing the recovery timer forward while the fish is still starving', () => {
     const f = { ...createFish('a', 1, 'adult'), satiety: 0, sickUntil: NOW + HOUR }
-    expect(tickFish(f, 5 * MIN, NOW).sickUntil).toBe(NOW + 12 * HOUR)
+    expect(tickFish(f, 5 * MIN, NOW).sickUntil).toBe(NOW + HOUR)
   })
 })
 
@@ -143,9 +143,9 @@ describe('sickness and recovery', () => {
     expect(tickFish(sick(NOW + 1), 1000, NOW).sickUntil).toBe(NOW + 1)
   })
 
-  it('a sick fish that is fed and left alone for 12 hours is healthy again', () => {
-    const fed = feed({ ...createFish('a', 1, 'adult'), satiety: 0, sickUntil: NOW + 12 * HOUR }, 100)
-    const later = tickFish(fed, 12 * HOUR, NOW + 12 * HOUR)
+  it('a listless fish that is fed and left alone for an hour perks up again', () => {
+    const fed = feed({ ...createFish('a', 1, 'adult'), satiety: 0, sickUntil: NOW + HOUR }, 100)
+    const later = tickFish(fed, HOUR, NOW + HOUR)
     expect(later.satiety).toBeGreaterThan(0)
     expect(later.sickUntil).toBeNull()
   })

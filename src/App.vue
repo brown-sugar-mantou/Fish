@@ -34,7 +34,7 @@ import { ORDERS, orderStatus, starsFor } from './game/orders'
 import { claimGoal, currentGoal } from './game/goals'
 import { describeEconomyError } from './game/shopActions'
 import { SPECIES } from './data/species'
-import { PEARLS } from './data/items'
+import { PEARL } from './data/items'
 import type { ToolState } from './scenes/tank2d/interact'
 import { downloadBlob } from './scenes/tank2d/photo'
 import TutorialOverlay from './ui/TutorialOverlay.vue'
@@ -158,7 +158,7 @@ const firstRun = props.game.save.player.avatar === null
 const showCharacter = ref(firstRun)
 const care = ref(careCount(props.game.save.fish))
 const goal = ref(currentGoal(props.game.save))
-const tool = ref<ToolState>({ tool: 'pet' })
+const tool = ref<ToolState>({ tool: 'care', foodId: null })
 const inventory = ref<Record<string, number>>({ ...props.game.save.inventory })
 const toast = ref('')
 /** What E would use from where the keeper stands. */
@@ -608,8 +608,8 @@ onBeforeUnmount(() => {
               </div>
               <div class="char-res">
                 <span :key="coinHop" class="res-pill coin" :class="{ 'q-hop': coinHop > 0 }" aria-label="金幣">🪙 {{ coins }}</span>
-                <span v-for="p in PEARLS" v-show="(inventory[p.id] ?? 0) > 0" :key="p.id" class="res-pill pearl-pill" :aria-label="p.zh">
-                  <img :src="assetUrl(p.icon)" alt="" />{{ inventory[p.id] ?? 0 }}
+                <span v-show="(inventory[PEARL.id] ?? 0) > 0" class="res-pill pearl-pill" :aria-label="PEARL.zh">
+                  <img :src="assetUrl(PEARL.icon)" alt="" />{{ inventory[PEARL.id] ?? 0 }}
                 </span>
                 <button v-if="care > 0" type="button" class="res-pill care-pill" title="前往照顧需要關心的魚" @click="show('tank2d')">❤️ {{ care }}</button>
               </div>

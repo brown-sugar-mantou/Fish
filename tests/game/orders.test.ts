@@ -60,8 +60,8 @@ describe('order progress', () => {
     const s = { ...sampleSave(), fish: zoneFish('coral', 4, false) }
     expect(orderStatus(s, order('school_trip'), NOW).have).toBe(0)
   })
-  it('the restock order counts pearls of any colour', () => {
-    const s = { ...sampleSave(), inventory: { pearl_white: 2, pearl_blue: 1 } }
+  it('the restock order counts pearls', () => {
+    const s = { ...sampleSave(), inventory: { pearl: 3 } }
     expect(orderStatus(s, order('pearl_restock'), NOW)).toMatchObject({ have: 3, done: true })
   })
 })
@@ -104,7 +104,7 @@ describe('claimOrder', () => {
   })
   it('the restock order takes the pearls it asked for', () => {
     const o = order('pearl_restock')
-    const s = { ...sampleSave(), inventory: { pearl_white: 2, pearl_blue: 2 } }
+    const s = { ...sampleSave(), inventory: { pearl: 4 } }
     const out = claimOrder(s, 'pearl_restock', NOW)
     const left = Object.values(out.inventory).reduce((a, b) => a + b, 0)
     expect(left).toBe(4 - o.need)

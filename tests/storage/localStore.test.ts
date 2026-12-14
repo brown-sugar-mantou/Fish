@@ -30,9 +30,17 @@ describe('LocalSaveStore', () => {
     expect(mem.getItem(`${KEY}.corrupt-backup`)).toBe(bad)
   })
 
+  it('starts over from a version 1 save, keeping the old one as a backup', async () => {
+    const mem = new MemStorage()
+    const old = JSON.stringify({ ...sampleSave(), version: 1 })
+    mem.setItem(KEY, old)
+    expect(await new LocalSaveStore(mem).load()).toBeNull()
+    expect(mem.getItem(`${KEY}.corrupt-backup`)).toBe(old)
+  })
+
   it('refuses to load a save from a newer version and leaves it untouched', async () => {
     const mem = new MemStorage()
-    const newer = JSON.stringify({ ...sampleSave(), version: 2 })
+    const newer = JSON.stringify({ ...sampleSave(), version: 3 })
     mem.setItem(KEY, newer)
     await expect(new LocalSaveStore(mem).load()).rejects.toMatchObject({ code: 'newer-version' })
     expect(mem.getItem(KEY)).toBe(newer)

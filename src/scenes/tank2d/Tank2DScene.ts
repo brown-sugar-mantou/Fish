@@ -2,8 +2,8 @@ import type { Game } from '../../game/game'
 import { SPECIES } from '../../data/species'
 import type { Species, Zone } from '../../data/types'
 import { getItem, isDecor } from '../../data/items'
-import { AUTO_COLLECTOR_ID, AUTO_FEEDER_ID, AUTO_SCRAPER_ID, PEARLS } from '../../data/items'
-import { collectCoins, feedFish, healFish, placeDecor, removeDecor, scrapeTank, setDisplayed } from '../../game/economy'
+import { AUTO_COLLECTOR_ID, AUTO_FEEDER_ID, AUTO_SCRAPER_ID, PEARL } from '../../data/items'
+import { EconomyError, collectCoins, feedFish, placeDecor, removeDecor, scrapeTank, setDisplayed } from '../../game/economy'
 import { describeEconomyError, newFishId } from '../../game/shopActions'
 import { fishStatus } from '../../sim/fish'
 import { getTheme } from '../../theme/themeConfig'
@@ -49,7 +49,7 @@ export class Tank2DScene implements Scene {
   private looks = new Map<string, { phase: number; face: number; py: number; vy: number }>()
   private images = createImageCache()
   private zone: Zone = 'freshwater'
-  private tool: ToolState = { tool: 'pet' }
+  private tool: ToolState = { tool: 'care', foodId: null }
   private speciesById = new Map<number, Species>(SPECIES.map((sp) => [sp.id, sp]))
   private drawn: Hittable[] = []
   private decorBoxes: DecorBox[] = []
@@ -156,14 +156,15 @@ export class Tank2DScene implements Scene {
     if (!this.canvas) return
     const p = this.point(e)
     switch (this.tool.tool) {
-      case 'pet': {
-        const id = hitFish(this.drawn, p.x, p.y)
-        this.actionAnim.triggerPet(p.x, p.y)
-        if (id) this.petFish(id, p)
-        break
-      }
-      case 'feed': {
+      case 'care': {
+        const foodId = this.tool.foodId
         let id = hitFish(this.drawn, p.x, p.y)
+        if (!foodId) {
+          this.actionAnim.triggerPet(p.x, p.y)
+          if (id) this.careFor(id, null, p)
+          break
+        }
+        // with food in hand a tap near the fish still feeds the closest one
         if (!id && this.drawn.length > 0) {
           let best = this.drawn[0]
           let bestDist = Math.hypot(best.x - p.x, best.y - p.y)
@@ -176,22 +177,12 @@ export class Tank2DScene implements Scene {
           }
           id = best.id
         }
-        this.actionAnim.triggerFeed(p.x, p.y, this.tool.foodId)
+        this.actionAnim.triggerFeed(p.x, p.y, foodId)
         for (const [swId, sw] of this.swimmers) this.swimmers.set(swId, teaseAt(sw, p.x, p.y, TEASE_RADIUS_PX * 1.4))
         this.spawnRing(p.x, p.y, '#7ce8ff', 28)
         for (let i = 0; i < 5; i++) this.spawnParticle('bubble', p.x + (Math.random() - 0.5) * 18, p.y, (Math.random() - 0.5) * 20, 35 + Math.random() * 25, '#ffd580', 3, 750)
-        if (id) this.feedFishAt(id, this.tool.foodId, p)
+        if (id) this.careFor(id, foodId, p)
         else this.hooks.say('這個魚缸還沒有魚，可以到商店買魚喔！')
-        break
-      }
-      case 'heal': {
-        const id = hitFish(this.drawn, p.x, p.y)
-        this.actionAnim.triggerHeal(p.x, p.y)
-        if (id) {
-          this.spawnRing(p.x, p.y, '#5ef2b6', 36)
-          for (let i = 0; i < 8; i++) this.spawnParticle('spark', p.x + (Math.random() - 0.5) * 24, p.y, (Math.random() - 0.5) * 35, -35 - Math.random() * 30, '#6effc4', 3.5, 700)
-          this.healFishAt(id, p)
-        }
         break
       }
       case 'net': {
@@ -271,9 +262,23 @@ export class Tank2DScene implements Scene {
     this.hooks.changed()
   }
 
-  private petFish(id: string, at: { x: number; y: number }): void {
+  /** The care tool: feed the fish if food is in hand, and collect whatever it has earned. */
+  private careFor(id: string, foodId: string | null, at: { x: number; y: number }): void {
+    let fed = false
+    if (foodId) {
+      try {
+        this.game.apply((s) => feedFish(s, id, foodId, Date.now()))
+        fed = true
+      } catch (e) {
+        // a full fish still gives its coins; anything else (no food left) is worth saying
+        if (!(e instanceof EconomyError && e.code === 'full-stomach')) {
+          this.hooks.say(describeEconomyError(e))
+          return
+        }
+      }
+    }
     const before = this.game.save.player.coins
-    const pearlsBefore = PEARLS.map((x) => this.game.save.inventory[x.id] ?? 0)
+    const pearlsBefore = this.game.save.inventory[PEARL.id] ?? 0
     try {
       this.game.apply((s) => collectCoins(s, id))
     } catch (e) {
@@ -281,9 +286,11 @@ export class Tank2DScene implements Scene {
       return
     }
     const gained = this.game.save.player.coins - before
-    const pearl = PEARLS.find((x, i) => (this.game.save.inventory[x.id] ?? 0) > pearlsBefore[i])
-    if (pearl) this.hooks.say(`得到一顆${pearl.zh} ✨（可在商店賣掉，之後也能合成秘方）`)
-    this.effects.push(gained > 0 ? { ...at, age: 0, text: `+${gained}`, icon: 'icon_coin.webp' } : { ...at, age: 0, icon: 'emote_heart.webp' })
+    if ((this.game.save.inventory[PEARL.id] ?? 0) > pearlsBefore) this.hooks.say('得到一顆珍珠 ✨（可在商店賣掉，或換「閃亮特調」）')
+    if (fed) this.fedEffect(foodId as string, at)
+    else if (foodId && gained === 0) this.hooks.say('已經吃飽了')
+    if (gained > 0) this.effects.push({ ...at, y: at.y - (fed ? 22 : 0), age: 0, text: `+${gained}`, icon: 'icon_coin.webp' })
+    else if (!fed) this.effects.push({ ...at, age: 0, icon: 'emote_heart.webp' })
     this.hooks.changed()
   }
 
@@ -304,40 +311,16 @@ export class Tank2DScene implements Scene {
     this.hooks.changed()
   }
 
-  private healFishAt(id: string, at: { x: number; y: number }): void {
-    try {
-      this.game.apply((s) => healFish(s, id))
-    } catch (e) {
-      this.hooks.say(describeEconomyError(e))
-      return
-    }
-    this.effects.push({ ...at, age: 0, icon: 'emote_sparkle.webp' })
-    this.hooks.changed()
-  }
-
-  private feedFishAt(id: string, foodId: string, at: { x: number; y: number }): void {
-    try {
-      this.game.apply((s) => feedFish(s, id, foodId, Date.now()))
-    } catch (e) {
-      this.hooks.say(describeEconomyError(e))
-      return
-    }
-    if (foodId === 'food_shrimp') {
+  private fedEffect(foodId: string, at: { x: number; y: number }): void {
+    if (foodId === 'food_grow') {
       this.spawnRing(at.x, at.y, '#ffb347', 42)
       this.effects.push({ ...at, age: 0, text: '⬆️ 成長加速！' })
-    } else if (foodId === 'food_sparkle' || foodId === 'feed_spotlight') {
+    } else if (foodId === 'food_special') {
       this.spawnRing(at.x, at.y, '#ffe066', 46)
       this.effects.push({ ...at, age: 0, text: '✨ 產幣加成！' })
-    } else if (foodId === 'food_jelly') {
-      this.spawnRing(at.x, at.y, '#ff8fab', 44)
-      this.effects.push({ ...at, age: 0, text: '🫧 產珠 ×2！' })
-    } else if (foodId === 'feed_vitality') {
-      this.spawnRing(at.x, at.y, '#ff6b9d', 64)
-      this.effects.push({ ...at, age: 0, text: '💖 全缸元氣滿滿！' })
     } else {
       this.effects.push({ ...at, age: 0, icon: 'emote_sparkle.webp' })
     }
-    this.hooks.changed()
   }
 
   // ---- drawing ----
@@ -365,7 +348,7 @@ export class Tank2DScene implements Scene {
         continue
       }
       const status = fishStatus(fish)
-      const sickMul = status === 'sick' ? 0.5 : 1 // a sick fish swims at half speed
+      const sickMul = status === 'sick' ? 0.5 : 1 // a listless fish swims at half speed
       s = swimStep(s, dtMs * sickMul, this.bounds, wanderBand(species.anim, h))
       this.swimmers.set(fish.id, s)
       const look = this.lookOf(fish.id, s, dtMs * sickMul, species.anim)
@@ -381,16 +364,6 @@ export class Tank2DScene implements Scene {
         ctx.lineWidth = 2.5
         ctx.beginPath()
         ctx.arc(shown.x, shown.y, size * 0.58 + Math.sin(this.clockMs / 240) * 3, 0, Math.PI * 2)
-        ctx.stroke()
-        ctx.restore()
-      }
-      if (fish.pearlUntil !== null && now < fish.pearlUntil) {
-        ctx.save()
-        ctx.strokeStyle = 'rgba(255, 143, 171, 0.75)'
-        ctx.setLineDash([4, 4])
-        ctx.lineWidth = 2.2
-        ctx.beginPath()
-        ctx.arc(shown.x, shown.y, size * 0.68 + Math.cos(this.clockMs / 280) * 2.5, 0, Math.PI * 2)
         ctx.stroke()
         ctx.restore()
       }

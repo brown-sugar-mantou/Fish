@@ -11,7 +11,7 @@ describe('describeEconomyError', () => {
       full: '這個魚缸放不下了',
       'full-stomach': '已經吃飽了',
       'not-found': '找不到這個項目',
-      'not-sick': '這條魚沒有生病',
+      'few-pearls': '珍珠不夠',
       owned: '已經有了',
       'not-done': '目標還沒完成',
       claimed: '已經領過了',

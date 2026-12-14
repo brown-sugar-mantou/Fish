@@ -14,6 +14,7 @@ export function describeImportError(e: unknown): string {
     switch (e.code) {
       case 'invalid-code': return '這不是有效的存檔代碼，請確認有完整複製。'
       case 'newer-version': return '這份存檔來自較新的版本，無法匯入，請先更新遊戲。'
+      case 'old-version': return '這份存檔來自改版前的舊版本，已無法匯入。'
       case 'storage-unavailable': return '瀏覽器無法儲存，已取消匯入，目前的進度沒有被更動。'
     }
   }

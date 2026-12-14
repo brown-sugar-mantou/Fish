@@ -26,7 +26,7 @@ export function decodeSaveCode(code: string): SaveData {
   try {
     return parseSave(parsed)
   } catch (e) {
-    if (e instanceof SaveError && e.code === 'newer-version') throw e
+    if (e instanceof SaveError && (e.code === 'newer-version' || e.code === 'old-version')) throw e
     throw invalid()
   }
 }

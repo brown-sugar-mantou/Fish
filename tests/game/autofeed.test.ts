@@ -57,12 +57,12 @@ describe('autoFeed', () => {
   })
   it('uses the cheapest food first and stops when the stock runs out', () => {
     const s = saveWith({
-      inventory: { food_basic: 1, food_shrimp: 3, [AUTO_FEEDER_ID]: 1 },
+      inventory: { food_basic: 1, food_grow: 3, [AUTO_FEEDER_ID]: 1 },
       fish: [hungry('a', 0), hungry('b', 0)],
     })
     const out = autoFeed(s)
     expect(out.inventory.food_basic ?? 0).toBe(0)
-    expect(out.inventory.food_shrimp).toBe(2)
+    expect(out.inventory.food_grow).toBe(2)
     const none = autoFeed(saveWith({ inventory: { food_basic: 1, [AUTO_FEEDER_ID]: 1 }, fish: [hungry('a', 0), hungry('b', 0)] }))
     expect(none.fish.filter((f) => f.satiety > 0).length).toBe(1)
   })

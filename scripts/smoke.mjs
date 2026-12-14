@@ -190,14 +190,16 @@ try {
 
   await step('step 5: feed the fish', async () => {
     await startStep(5)
-    await page.locator('.toolbar').getByRole('button', { name: '餵食' }).click()
+    await page.locator('.toolbar').getByRole('button', { name: '照顧' }).click()
+    await page.locator('.toolbar').getByRole('button', { name: /普通飼料/ }).click()
     await clickTankUntilDone()
     await claimStep(5)
   })
 
   await step('step 6: pet a fish for coins', async () => {
     await startStep(6)
-    await page.locator('.toolbar').getByRole('button', { name: '摸摸收幣' }).click()
+    await page.locator('.toolbar').getByRole('button', { name: '照顧' }).click()
+    await page.locator('.toolbar').getByRole('button', { name: '空手' }).click()
     await clickTankUntilDone()
     await claimStep(6)
   })

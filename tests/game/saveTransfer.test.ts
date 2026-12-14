@@ -21,7 +21,7 @@ function memoryStore(failing = false) {
   return { saved, store }
 }
 
-const other = (): SaveData => ({ ...sampleSave(), player: { name: '別館', coins: 7, hearts: 2, avatar: null }, fish: [createFish('z', 9, 'adult')] })
+const other = (): SaveData => ({ ...sampleSave(), player: { name: '別館', coins: 7, avatar: null }, fish: [createFish('z', 9, 'adult')] })
 
 describe('save transfer', () => {
   it('exports the live game and imports it into another game', async () => {
@@ -55,7 +55,7 @@ describe('save transfer', () => {
   it('rejects a code from a newer version the same way', async () => {
     const target = new Game(sampleSave(), NOW)
     const { saved, store } = memoryStore()
-    const code = encodeSaveCode({ ...other(), version: 2 })
+    const code = encodeSaveCode({ ...other(), version: 3 })
     await expect(importSaveCode(code, target, store, NOW)).rejects.toMatchObject({ code: 'newer-version' })
     expect(target.save.player.name).toBe('小魚館')
     expect(saved).toHaveLength(0)

@@ -1,4 +1,4 @@
-export type ActionPropKind = 'feed_can' | 'pet_glove' | 'heal_bottle' | 'net_scoop' | 'decor_splash' | 'photo_flash'
+export type ActionPropKind = 'feed_can' | 'pet_glove' | 'net_scoop' | 'decor_splash' | 'photo_flash'
 
 interface ActivePropAnim {
   kind: ActionPropKind
@@ -22,22 +22,21 @@ interface SinkingPellet {
 }
 
 const FEED_COLORS: Record<string, { body: string; cap: string; pellet: string }> = {
-  feed_basic: { body: '#ff8fab', cap: '#ffd166', pellet: '#d99a4e' },
-  feed_shrimp: { body: '#ff9f43', cap: '#fff3d6', pellet: '#ff7043' },
-  feed_color: { body: '#7cd8ff', cap: '#ff8fab', pellet: '#ff6bd6' },
-  feed_love: { body: '#ff7eb3', cap: '#ffe66d', pellet: '#ff5c8a' },
+  food_basic: { body: '#ff8fab', cap: '#ffd166', pellet: '#d99a4e' },
+  food_grow: { body: '#ff9f43', cap: '#fff3d6', pellet: '#ff7043' },
+  food_special: { body: '#7cd8ff', cap: '#ff8fab', pellet: '#ff6bd6' },
 }
 
 /**
- * Rich Canvas 2D animated tool props & falling pellets for all 8 2D aquarium interactions:
+ * Rich Canvas 2D animated tool props & falling pellets for the 2D aquarium interactions:
  * tilting feed canister + sinking pellets, patting heart glove, scrubbing sponge,
- * pouring heal potion bottle, scooping fish net, glowing star wand, decor splash, and camera flash.
+ * scooping fish net, glowing star wand, decor splash, and camera flash.
  */
 export class TankActionAnimator {
   private anims: ActivePropAnim[] = []
   private pellets: SinkingPellet[] = []
   private pointer: { x: number; y: number } | null = null
-  private activeTool: string = 'pet'
+  private activeTool: string = 'care'
   private isScrubbing = false
   private clock = 0
 
@@ -52,7 +51,7 @@ export class TankActionAnimator {
 
   triggerFeed(x: number, y: number, foodId: string): void {
     this.anims.push({ kind: 'feed_can', x, y: Math.max(46, y - 34), age: 0, life: 920, foodId })
-    const palette = FEED_COLORS[foodId] ?? FEED_COLORS.feed_basic
+    const palette = FEED_COLORS[foodId] ?? FEED_COLORS.food_basic
     for (let i = 0; i < 11; i++) {
       this.pellets.push({
         x: x + (Math.random() - 0.5) * 18,
@@ -70,10 +69,6 @@ export class TankActionAnimator {
 
   triggerPet(x: number, y: number): void {
     this.anims.push({ kind: 'pet_glove', x, y, age: 0, life: 680 })
-  }
-
-  triggerHeal(x: number, y: number): void {
-    this.anims.push({ kind: 'heal_bottle', x, y: Math.max(46, y - 28), age: 0, life: 880 })
   }
 
   triggerNet(x: number, y: number): void {
@@ -125,9 +120,8 @@ export class TankActionAnimator {
         continue
       }
       const t = a.age / a.life
-      if (a.kind === 'feed_can') this.drawFeedCan(ctx, a.x, a.y, t, a.foodId ?? 'feed_basic')
+      if (a.kind === 'feed_can') this.drawFeedCan(ctx, a.x, a.y, t, a.foodId ?? 'food_basic')
       else if (a.kind === 'pet_glove') this.drawPetGlove(ctx, a.x, a.y, t)
-      else if (a.kind === 'heal_bottle') this.drawHealBottle(ctx, a.x, a.y, t)
       else if (a.kind === 'net_scoop') this.drawNetScoop(ctx, a.x, a.y, t)
       else if (a.kind === 'decor_splash') this.drawDecorSplash(ctx, a.x, a.y, t)
       else if (a.kind === 'photo_flash') this.drawPhotoFlash(ctx, w, h, t)
@@ -144,7 +138,7 @@ export class TankActionAnimator {
   }
 
   private drawFeedCan(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, foodId: string): void {
-    const pal = FEED_COLORS[foodId] ?? FEED_COLORS.feed_basic
+    const pal = FEED_COLORS[foodId] ?? FEED_COLORS.food_basic
     const alpha = t < 0.15 ? t / 0.15 : t > 0.78 ? (1 - t) / 0.22 : 1
     // Tilt forward to ~135° and shake 3 times to pour pellets
     const tilt = -2.15 + Math.sin(t * Math.PI * 6) * 0.22
@@ -196,31 +190,6 @@ export class TankActionAnimator {
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText('❤', 0, 1)
-    ctx.restore()
-  }
-
-  private drawHealBottle(ctx: CanvasRenderingContext2D, x: number, y: number, t: number): void {
-    const alpha = t < 0.15 ? t / 0.15 : t > 0.8 ? (1 - t) / 0.2 : 1
-    const tilt = -1.7 + Math.sin(t * Math.PI * 4) * 0.16
-    ctx.save()
-    ctx.globalAlpha = Math.max(0, alpha)
-    ctx.translate(x + 20, y)
-    ctx.rotate(tilt)
-    // Potion flask
-    ctx.fillStyle = '#7ef5c6'
-    ctx.strokeStyle = '#185c43'
-    ctx.lineWidth = 2.2
-    ctx.beginPath()
-    ctx.arc(0, 4, 15, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.stroke()
-    ctx.fillStyle = '#e8fff5'
-    ctx.fillRect(-5, -18, 10, 10)
-    ctx.strokeRect(-5, -18, 10, 10)
-    // Green cross
-    ctx.fillStyle = '#fff'
-    ctx.fillRect(-2.5, -2, 5, 13)
-    ctx.fillRect(-6.5, 2, 13, 5)
     ctx.restore()
   }
 

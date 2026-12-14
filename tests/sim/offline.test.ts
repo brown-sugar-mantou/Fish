@@ -7,17 +7,17 @@ const DAY = 24 * HOUR
 const NOW = 1_800_000_000_000
 
 describe('settleOffline', () => {
-  it('after 90 days away the fish is alive, adult, empty and is sick with a fresh 12h recovery timer', () => {
+  it('after 90 days away the fish is alive, adult, empty and is listless with a fresh 1h recovery timer', () => {
     const [f] = settleOffline([createFish('a', 1)], NOW - 90 * DAY, NOW)
     expect(f.stage).toBe('adult')
     expect(f.satiety).toBe(0)
-    expect(f.sickUntil).toBe(NOW + 12 * HOUR)
+    expect(f.sickUntil).toBe(NOW + HOUR)
   })
 
-  it('pushes the recovery timer of a fish that is still starving to a fresh 12h', () => {
+  it('pushes the recovery timer of a fish that is still starving to a fresh 1h', () => {
     const hungry = { ...createFish('a', 1, 'adult'), satiety: 0, sickUntil: NOW - HOUR }
     const [f] = settleOffline([hungry], NOW - 60_000, NOW)
-    expect(f.sickUntil).toBe(NOW + 12 * HOUR)
+    expect(f.sickUntil).toBe(NOW + HOUR)
   })
 
   it('leaves well-fed fish healthy', () => {

@@ -1,15 +1,16 @@
 import { describe, it, expect } from 'vitest'
 import { createNewSave } from '../../src/game/newSave'
 import { NOW } from '../helpers'
+import { SAVE_VERSION } from '../../src/storage/types'
 
 describe('createNewSave', () => {
   it('starts a fresh aquarium with 100 coins and two adult starter fish in every tank', () => {
     const s = createNewSave(NOW)
     expect(s).toMatchObject({
-      version: 1,
+      version: SAVE_VERSION,
       savedAt: NOW,
       openedAt: NOW,
-      player: { name: '我的水族館', coins: 100, hearts: 0, avatar: null },
+      player: { name: '我的水族館', coins: 100, avatar: null },
     })
     expect(s.fish.map((f) => [f.id, f.speciesId, f.stage])).toEqual([
       ['f1', 1, 'adult'],
@@ -21,9 +22,9 @@ describe('createNewSave', () => {
     ])
   })
 
-  it('starts with five basic foods, one potion, no decor and clean tanks', () => {
+  it('starts with five basic foods, no decor and clean tanks', () => {
     const s = createNewSave(NOW)
-    expect(s.inventory).toEqual({ food_basic: 5, potion: 1 })
+    expect(s.inventory).toEqual({ food_basic: 5 })
     expect(s.decor).toEqual([])
     expect(s.dirt).toEqual({ freshwater: 0, coral: 0, deepsea: 0 })
   })

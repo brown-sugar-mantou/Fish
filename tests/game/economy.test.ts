@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import {
-  EconomyError, buyFish, buyItem, collectCoins, feedFish, healFish, placeDecor, removeDecor, scrapeTank, sellFish,
+  EconomyError, buyFish, buyItem, collectCoins, feedFish, placeDecor, removeDecor, scrapeTank, sellFish,
 } from '../../src/game/economy'
 import { SPECIES } from '../../src/data/species'
 import { MAX_DECOR_PER_ZONE } from '../../src/data/items'
-import { createFish, tickFish } from '../../src/sim/fish'
+import { createFish } from '../../src/sim/fish'
 import type { SaveData } from '../../src/storage/types'
-import { NOW, sampleSave } from '../helpers'
+import { sampleSave } from '../helpers'
 
 const original = SPECIES.find((s) => s.kind === 'original')!
 const bred = SPECIES.find((s) => s.kind === 'bred')!
@@ -83,7 +83,7 @@ describe('feedFish', () => {
     fish: [{ ...createFish('a', 1, 'adult'), satiety: 30, intimacy: 2, sickUntil: 123 }],
   })
 
-  it('uses one food and raises satiety and intimacy, leaving a sick fish sick', () => {
+  it('uses one food and raises satiety and intimacy, leaving a listless fish listless until its hour is up', () => {
     const out = feedFish(hungry(), 'a', 'food_basic')
     expect(out.inventory.food_basic).toBe(1)
     expect(out.fish[0]).toMatchObject({ satiety: 70, intimacy: 3 })
@@ -91,47 +91,17 @@ describe('feedFish', () => {
   })
 
   it('caps satiety at 100', () => {
-    const s = { ...hungry(), inventory: { food_shrimp: 1 } }
-    expect(feedFish(s, 'a', 'food_shrimp').fish[0].satiety).toBe(100)
+    const s = { ...hungry(), inventory: { food_grow: 1 } }
+    expect(feedFish(s, 'a', 'food_grow').fish[0].satiety).toBe(100)
   })
 
   it('refuses without stock, for a full fish (keeping the food) and for bad ids', () => {
-    expect(codeOf(() => feedFish(hungry(), 'a', 'food_shrimp'))).toBe('no-stock')
+    expect(codeOf(() => feedFish(hungry(), 'a', 'food_grow'))).toBe('no-stock')
     const full = { ...hungry(), fish: [createFish('a', 1, 'adult')] }
     expect(codeOf(() => feedFish(full, 'a', 'food_basic'))).toBe('full-stomach')
     expect(full.inventory.food_basic).toBe(2)
     expect(codeOf(() => feedFish(hungry(), 'ghost', 'food_basic'))).toBe('not-found')
     expect(codeOf(() => feedFish(hungry(), 'a', 'decor_fw_marimo'))).toBe('not-found')
-  })
-})
-
-describe('healFish', () => {
-  const withPotion = (n: number, fish: Partial<ReturnType<typeof createFish>>): SaveData => ({
-    ...sampleSave(),
-    inventory: n > 0 ? { potion: n } : {},
-    fish: [{ ...createFish('a', 1, 'adult'), ...fish }],
-  })
-
-  it('cures a sick fish and uses one potion', () => {
-    const out = healFish(withPotion(2, { satiety: 60, sickUntil: 999 }), 'a')
-    expect(out.fish[0].sickUntil).toBeNull()
-    expect(out.fish[0].satiety).toBe(60)
-    expect(out.inventory.potion).toBe(1)
-  })
-
-  it('lifts a starving fish to at least 30 satiety so it is not sick again at once', () => {
-    const out = healFish(withPotion(1, { satiety: 0, sickUntil: 999 }), 'a')
-    expect(out.fish[0]).toMatchObject({ satiety: 30, sickUntil: null })
-    expect(out.inventory.potion).toBeUndefined()
-    expect(tickFish(out.fish[0], 1000, NOW).sickUntil).toBeNull()
-  })
-
-  it('refuses without a potion, for a healthy fish (keeping the potion) and for an unknown fish', () => {
-    expect(codeOf(() => healFish(withPotion(0, { sickUntil: 999 }), 'a'))).toBe('no-stock')
-    const healthy = withPotion(1, {})
-    expect(codeOf(() => healFish(healthy, 'a'))).toBe('not-sick')
-    expect(healthy.inventory.potion).toBe(1)
-    expect(codeOf(() => healFish(withPotion(1, { sickUntil: 1 }), 'ghost'))).toBe('not-found')
   })
 })
 

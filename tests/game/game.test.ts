@@ -35,7 +35,7 @@ describe('loadOrCreate', () => {
     const s = await loadOrCreate(fakeStore(saved), NOW)
     expect(s.player.coins).toBe(120)
     expect(s.fish[0].satiety).toBe(0)
-    expect(s.fish[0].sickUntil).toBe(NOW + 12 * HOUR)
+    expect(s.fish[0].sickUntil).toBe(NOW + HOUR)
     expect(s.savedAt).toBe(NOW)
   })
 
@@ -130,7 +130,7 @@ describe('Game', () => {
 
   it('replace swaps in another save and restarts the clock from now', () => {
     const game = new Game(eggSave(), NOW)
-    const other: SaveData = { ...sampleSave(), player: { name: '別館', coins: 7, hearts: 1, avatar: null }, fish: [createFish('z', 5)] }
+    const other: SaveData = { ...sampleSave(), player: { name: '別館', coins: 7, avatar: null }, fish: [createFish('z', 5)] }
     game.replace(other, NOW + HOUR)
     expect(game.save.player.name).toBe('別館')
     game.tick(NOW + HOUR + 5 * MIN)
