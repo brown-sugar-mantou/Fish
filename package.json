@@ -11,7 +11,8 @@
     "build:species": "tsx scripts/build-species.ts",
     "audit:style": "tsx scripts/style-audit.ts",
     "smoke": "node scripts/smoke.mjs",
-    "assets:q": "node tools/asset-workshop/export.mjs"
+    "assets:q": "node tools/asset-workshop/export.mjs",
+    "thumbs": "tsx scripts/bake-thumbs.ts"
   },
   "dependencies": {
     "@fontsource/huninn": "^5.3.2",

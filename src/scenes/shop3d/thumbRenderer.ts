@@ -6,7 +6,16 @@ import { buildInteractiveMachine3D, isCustomMachineModel } from './interactiveMa
 
 const cache = new Map<string, string>()
 const inflight = new Map<string, Promise<string>>()
+/** How many mounted thumbnails still want each id; a queued job nobody wants any more is skipped. */
+const wanted = new Map<string, number>()
 let queue: Promise<void> = Promise.resolve()
+
+/** A thumbnail stopped wanting its picture (it scrolled away or its tab was closed). */
+export function releaseFurnitureThumb(id: string): void {
+  const n = (wanted.get(id) ?? 0) - 1
+  if (n > 0) wanted.set(id, n)
+  else wanted.delete(id)
+}
 
 interface Rig {
   renderer: THREE.WebGLRenderer
@@ -69,9 +78,15 @@ function disposeObject(obj: THREE.Object3D): void {
   })
 }
 
-export function getFurnitureThumb(id: string): Promise<string> {
+/**
+ * Render a furniture piece to a picture. Each call counts as one viewer of the id until
+ * releaseFurnitureThumb; when every viewer has gone before the job starts, the job is skipped ('').
+ * format 'image/webp' is used to bake the static thumbnails (scripts/bake-thumbs.mjs).
+ */
+export function getFurnitureThumb(id: string, format: 'image/png' | 'image/webp' = 'image/png'): Promise<string> {
   const hit = cache.get(id)
   if (hit) return Promise.resolve(hit)
+  wanted.set(id, (wanted.get(id) ?? 0) + 1)
   const pending = inflight.get(id)
   if (pending) return pending
 
@@ -83,7 +98,13 @@ export function getFurnitureThumb(id: string): Promise<string> {
     queue = queue
       .then(async () => {
         if (cache.has(id)) {
+          inflight.delete(id)
           resolve(cache.get(id)!)
+          return
+        }
+        if (!wanted.has(id)) {
+          inflight.delete(id)
+          resolve('') // nobody is looking any more: leave it for the next time it is shown
           return
         }
         let model: THREE.Object3D | null = null
@@ -116,7 +137,7 @@ export function getFurnitureThumb(id: string): Promise<string> {
 
           r.renderer.setClearColor(0x000000, 0)
           r.renderer.render(r.scene, r.camera)
-          const dataUrl = r.renderer.domElement.toDataURL('image/png')
+          const dataUrl = r.renderer.domElement.toDataURL(format)
           r.holder.clear()
           disposeObject(model)
           model = null
@@ -130,6 +151,7 @@ export function getFurnitureThumb(id: string): Promise<string> {
           resolve('')
         } finally {
           inflight.delete(id)
+          wanted.delete(id)
         }
       })
       .catch(() => {

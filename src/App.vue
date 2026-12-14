@@ -540,7 +540,8 @@ const anyFullscreenModal = computed(
     showHub.value ||
     showOrders.value ||
     showMemorial.value ||
-    showBackup.value,
+    showBackup.value ||
+    showHelp.value,
 )
 watch(anyFullscreenModal, (paused) => {
   if (active.value !== 'aquarium3d') return

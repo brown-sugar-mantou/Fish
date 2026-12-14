@@ -1,3 +1,4 @@
+import { PerfOverlay, perfOverlayWanted } from './perfOverlay'
 import type * as THREE_NS from 'three'
 import type { GLTFLoader as GLTFLoaderType } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { assetUrl } from '../../data/assets'
@@ -173,6 +174,8 @@ interface Runtime {
 export class Shop3DScene implements Scene {
   readonly id = 'aquarium3d' as const
   private host: HTMLElement | null = null
+  /** Speed readout, only with ?perf=1 in the address. */
+  private perf: PerfOverlay | null = null
   private rt: Runtime | null = null
   private observer: ResizeObserver | null = null
   private raf = 0
@@ -245,6 +248,7 @@ export class Shop3DScene implements Scene {
     host.style.cssText = 'position:relative;width:100%;height:100%;overflow:hidden;background:linear-gradient(180deg,#bfe3f2 0%,#dff1f2 55%,#f3ecd9 100%)'
     container.appendChild(host)
     this.host = host
+    if (perfOverlayWanted(location.search)) this.perf = new PerfOverlay(host)
     if (import.meta.env.DEV) (window as unknown as { __hall?: Shop3DScene }).__hall = this // for screenshots while developing
     window.addEventListener('keydown', this.onCamKey)
     window.addEventListener('keyup', this.onCamKey)
@@ -371,6 +375,8 @@ export class Shop3DScene implements Scene {
       rt.renderer.dispose()
       c.remove()
     }
+    this.perf?.dispose()
+    this.perf = null
     this.host?.remove()
     this.host = null
     this.pointers.clear()
@@ -2055,6 +2061,7 @@ export class Shop3DScene implements Scene {
     this.nightLights.tick(dt / 1000)
     this.updateSun()
     rt.renderer.render(rt.scene, rt.camera)
+    this.perf?.frame(now, rt.renderer.info.render, rt.renderer.getPixelRatio())
     this.markReady()
     this.raf = requestAnimationFrame(this.frame)
   }
