@@ -17,6 +17,8 @@
     roundSoft: 0.2, // corner radius cap for the workshop's bevelled boxes (m)
     roundBox: 0.12, // corner radius cap for plain boxes (m)
     roundSegments: 2,
+    icoDetail: 2, // most subdivisions kept for icosahedron blobs (rocks, ice, leaf clumps)
+    tubeSegments: 8, // most lengthwise segments kept for tubes (roots, pipes)
     snapWithin: 0.06, // how close a colour must be to a palette colour to take it (weighted sRGB distance squared)
     cfg: { style: 'pastel', baseColor: '#5ec4ef', stoneColor: '#fff1d6', metalColor: '#ffc94d', accentColor: '#ff7f9e', ledColor: '#4fd8c4', ledPower: 0.8 },
   }
@@ -47,10 +49,10 @@
     CylinderGeometry: (a) => [a[0], a[1], a[2], cap(a[3], 12, 8), 1, a[5], a[6], a[7]],
     ConeGeometry: (a) => [a[0], a[1], cap(a[2], 12, 8), 1, a[4], a[5], a[6]],
     SphereGeometry: (a) => [a[0], cap(a[1], 12, 32), cap(a[2], 8, 16), a[3], a[4], a[5], a[6]],
-    IcosahedronGeometry: (a) => [a[0], cap(a[1], 2, 0)],
+    IcosahedronGeometry: (a) => [a[0], cap(a[1], Q.icoDetail, 0)],
     DodecahedronGeometry: (a) => [a[0], cap(a[1], 1, 0)],
     TorusGeometry: (a) => [a[0], a[1], cap(a[2], 5, 8), cap(a[3], 12, 6), a[4]],
-    TubeGeometry: (a) => [a[0], cap(a[1], 8, 64), a[2], cap(a[3], 5, 8), a[4]],
+    TubeGeometry: (a) => [a[0], cap(a[1], Q.tubeSegments, 64), a[2], cap(a[3], 5, 8), a[4]],
     ExtrudeGeometry: (a) => [a[0], { ...(a[1] || {}), curveSegments: cap(a[1] && a[1].curveSegments, 3, 12), bevelSegments: cap(a[1] && a[1].bevelSegments, 1, 3), steps: cap(a[1] && a[1].steps, 4, 1) }],
     PlaneGeometry: (a) => [a[0], a[1], 1, 1],
     CircleGeometry: (a) => [a[0], cap(a[1], 16, 8), a[2], a[3]],
@@ -109,7 +111,7 @@
     const see = !!(m.transparent && m.opacity < 0.9)
     const out = candy(col)
     const em = m.emissive && (m.emissiveIntensity || 0) > 0.05 && m.emissive.getHSL({}).l > 0.05 ? candy(m.emissive) : null
-    if (see) return { key: 'btq_glass', color: GLASS, opacity: 0.38, emissive: null, see } // one shared glass and water tint
+    if (see) return glassKey() // one shared glass and water tint
     if (em) { // a lit part is its glow colour
       const p = snap(em)
       return { key: `${p.name}#glow`, name: p.name, color: p.lin, opacity: 1, emissive: p.lin, see }
@@ -119,6 +121,11 @@
   }
 
   const GLASS = new THREE.Color('#bfeefa').convertSRGBToLinear()
+  /** The glass and water: one shared tint, or Q.glassColor / Q.glassOpacity for a module whose glass needs to read better. */
+  const glassKey = () => ({
+    key: 'btq_glass', color: Q.glassColor ? new THREE.Color(Q.glassColor).convertSRGBToLinear() : GLASS,
+    opacity: Q.glassOpacity || 0.38, emissive: null, see: true,
+  })
 
   // The hall's shared palette (src/data/palette.ts, with the colour each name has in the hall's models, linear RGB).
   // Every candy colour is snapped to the nearest of these and takes its name, so the pieces match the rest of the game
@@ -149,6 +156,84 @@
     }
     if (bestD > Q.snapWithin) return { name: `q_candy_${c.getHexString()}`, lin: linear.clone() }
     return best
+  }
+
+  // ---- cute accents: a few chunky toys added on top of a module (modules.json "q": { "accents": [...] }) ----
+  // Each accent is { type, at: [x, y, z] as 0..1 of the module's box, scale?, color?, turn? (degrees around y) }.
+  const palKey = (name) => {
+    const p = PAL.find((c) => c.name === name)
+    if (p) return { key: p.name, name: p.name, color: p.lin, opacity: 1, emissive: null, see: false }
+    const lin = new THREE.Color(name).convertSRGBToLinear()
+    const n = `q_candy_${new THREE.Color(name).getHexString()}`
+    return { key: n, name: n, color: lin, opacity: 1, emissive: null, see: false }
+  }
+    const ball = (r, sx = 1, sy = 1, sz = 1) => (r < 0.04 ? new THREE.SphereGeometry(r, 6, 4) : new THREE.SphereGeometry(r, 10, 7)).scale(sx, sy, sz)
+  const ACCENTS = {
+    /** A round smiling fish: fat body, fan tail, two dot eyes. Faces +x before `turn`. */
+    fish: (c) => [
+      [ball(0.12, 1.25, 1, 0.8), c.color || 'peach'],
+      [new THREE.ConeGeometry(0.09, 0.13, 8).rotateZ(Math.PI / 2).scale(1, 1, 0.45).translate(-0.19, 0, 0), c.color || 'peach'],
+      [ball(0.022).translate(0.1, 0.035, 0.065), 'navy'],
+      [ball(0.022).translate(0.1, 0.035, -0.065), 'navy'],
+      [ball(0.03, 1, 0.6, 1).translate(0.04, -0.03, 0.08), 'pale_pink'],
+      [ball(0.03, 1, 0.6, 1).translate(0.04, -0.03, -0.08), 'pale_pink'],
+    ],
+    /** Three bubbles rising, big to small. */
+    bubbles: () => [
+      [ball(0.07), 'glass'], [ball(0.05).translate(0.05, 0.13, 0.02), 'glass'], [ball(0.035).translate(-0.01, 0.23, -0.02), 'glass'],
+    ],
+    /** A puffy five-armed starfish lying flat. */
+    star: (c) => {
+      const sh = new THREE.Shape()
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? 0.07 : 0.17, a = (i / 10) * Math.PI * 2 + Math.PI / 2
+        i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r)
+      }
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 1 })
+      return [[g.rotateX(-Math.PI / 2).translate(0, 0.03, 0), c.color || 'coral_pink']]
+    },
+    /** A little standing penguin: navy egg body, white belly, orange beak and feet. Faces +z before `turn`. */
+    penguin: () => [
+      [ball(0.15, 1, 1.25, 0.95).translate(0, 0.19, 0), 'navy'],
+      [ball(0.12, 0.95, 1.1, 0.6).translate(0, 0.17, 0.07), 'wall_white'],
+      [new THREE.ConeGeometry(0.035, 0.08, 6).rotateX(Math.PI / 2).translate(0, 0.27, 0.16), 'butter_yellow'],
+      [ball(0.022).translate(0.05, 0.3, 0.12), 'wall_white'],
+      [ball(0.022).translate(-0.05, 0.3, 0.12), 'wall_white'],
+      [ball(0.045, 1, 0.4, 1.4).translate(0.06, 0.012, 0.04), 'butter_yellow'],
+      [ball(0.045, 1, 0.4, 1.4).translate(-0.06, 0.012, 0.04), 'butter_yellow'],
+      [ball(0.05, 0.5, 1.3, 0.8).rotateZ(0.35).translate(0.15, 0.18, 0), 'navy'],
+      [ball(0.05, 0.5, 1.3, 0.8).rotateZ(-0.35).translate(-0.15, 0.18, 0), 'navy'],
+    ],
+    /** A bobbing jellyfish: dome bell and four short curly legs. */
+    jelly: (c) => [
+      [new THREE.SphereGeometry(0.13, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.85, 1), c.color || 'pale_pink'],
+      [new THREE.CylinderGeometry(0.13, 0.13, 0.02, 10).translate(0, -0.01, 0), c.color || 'pale_pink'],
+      ...[0, 1, 2, 3].map((i) => [new THREE.CylinderGeometry(0.018, 0.012, 0.16, 5).translate(Math.cos(i * 1.57 + 0.78) * 0.06, -0.09, Math.sin(i * 1.57 + 0.78) * 0.06), c.color || 'pale_pink']),
+      [ball(0.018).translate(0.045, 0.05, 0.11), 'navy'],
+      [ball(0.018).translate(-0.045, 0.05, 0.11), 'navy'],
+    ],
+  }
+  function addAccents(groups) {
+    const list = Q.accents || []
+    if (!list.length) return
+    const box = new THREE.Box3()
+    for (const { parts } of groups.values()) for (const g of parts) { g.computeBoundingBox(); box.union(g.boundingBox) }
+    for (const a of list) {
+      const make = ACCENTS[a.type]
+      if (!make) throw new Error(`no accent ${a.type}`)
+      const at = new THREE.Vector3(
+        box.min.x + (box.max.x - box.min.x) * a.at[0], box.min.y + (box.max.y - box.min.y) * a.at[1], box.min.z + (box.max.z - box.min.z) * a.at[2])
+      const m = new THREE.Matrix4().compose(at, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ((a.turn || 0) * Math.PI) / 180), new THREE.Vector3().setScalar(a.scale || 1))
+      for (const [geo, colour] of make(a)) {
+        let g = geo.index ? geo.toNonIndexed() : geo
+        for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name)
+        g.clearGroups()
+        g.applyMatrix4(m)
+        const mk = colour === 'glass' ? glassKey() : palKey(colour)
+        if (!groups.has(mk.key)) groups.set(mk.key, { mk, parts: [] })
+        groups.get(mk.key).parts.push(g)
+      }
+    }
   }
 
   // ---- build, prune, merge ----
@@ -193,9 +278,15 @@
       if (Q.debug) Q.debug.push([o.geometry.type, g.attributes.position.count / 3, sorted.map((v) => v.toFixed(2)).join('x'), mk.key])
       g.clearGroups()
       g.applyMatrix4(o.matrixWorld)
+      if (Q.flipSunkGlass && mk.see) { // the workshop's straight tunnel builds its glass arch upside down, under the floor
+        g.computeBoundingBox()
+        const top = g.boundingBox.max.y
+        if (g.boundingBox.min.y < -0.01) g.translate(0, -top, 0).scale(1, -1, 1).translate(0, top, 0)
+      }
       if (!groups.has(mk.key)) groups.set(mk.key, { mk, parts: [] })
       groups.get(mk.key).parts.push(g)
     })
+    addAccents(groups)
     const out = new THREE.Group()
     out.name = item.code
     let i = 0
@@ -205,7 +296,7 @@
       merged = THREE.BufferGeometryUtils.mergeVertices(merged, 1e-4)
       const mat = new THREE.MeshStandardMaterial({
         name: mk.name || mk.key, color: mk.color, roughness: 0.85, metalness: 0,
-        transparent: mk.see, opacity: mk.opacity, depthWrite: !mk.see,
+        transparent: mk.see, opacity: mk.opacity, depthWrite: !mk.see, side: mk.see && Q.glassDoubleSide ? THREE.DoubleSide : THREE.FrontSide, // open curved glass (tunnels) seen from both sides
         emissive: mk.emissive || new THREE.Color(0), emissiveIntensity: mk.emissive ? 0.6 : 1,
       })
       const mesh = new THREE.Mesh(merged, mat)
@@ -228,11 +319,15 @@
     return { tris: Math.round(tris), meshes, materials: mats.size, min: box.min.toArray().map((v) => +v.toFixed(3)), max: box.max.toArray().map((v) => +v.toFixed(3)), size: size.toArray().map((v) => +v.toFixed(3)) }
   }
 
-  window.__qExport = async function (code, variant) {
+  /** `tweak` overrides Q for this one module (modules.json "q", e.g. a larger minDetail to fit the triangle budget). */
+  window.__qExport = async function (code, variant, tweak) {
     const item = MODULE_REGISTRY.find((m) => m.code === code)
     if (!item) throw new Error(`no module ${code}`)
     const v = variant || (item.variants || [{ code: 'D1' }])[0].code
-    const obj = buildQ(item, v)
+    const keep = { ...Q }
+    Object.assign(Q, tweak || {}, tweak && tweak.cfg ? { cfg: { ...Q.cfg, ...tweak.cfg } } : {})
+    let obj
+    try { obj = buildQ(item, v) } finally { Object.assign(Q, keep) }
     const st = stats(obj)
     const glb = await new Promise((res) => new THREE.GLTFExporter().parse(obj, res, { binary: true }))
     const bytes = new Uint8Array(glb)

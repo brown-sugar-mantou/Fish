@@ -3,6 +3,136 @@
   "source": "tools/asset-workshop/original/v2_1_3d_b62.html",
   "assets": [
     {
+      "id": "q_amazon_mangrove",
+      "file": "public/assets/models/q_amazon_mangrove.glb",
+      "code": "06_amazon_mangrove",
+      "variant": "D1",
+      "name": "#06 亞馬遜紅樹林半水景缸",
+      "tris": 5730,
+      "meshes": 11,
+      "materials": 11,
+      "min": [
+        -1.225,
+        0,
+        -0.575
+      ],
+      "max": [
+        1.225,
+        1.806,
+        0.575
+      ],
+      "size": [
+        2.45,
+        1.806,
+        1.15
+      ],
+      "bytes": 169620
+    },
+    {
+      "id": "q_hex_atrium",
+      "file": "public/assets/models/q_hex_atrium.glb",
+      "code": "04_hex_atrium",
+      "variant": "D1",
+      "name": "#04 六角建築中庭展缸",
+      "tris": 3018,
+      "meshes": 12,
+      "materials": 12,
+      "min": [
+        -0.563,
+        0,
+        -0.65
+      ],
+      "max": [
+        0.563,
+        1.837,
+        0.65
+      ],
+      "size": [
+        1.126,
+        1.837,
+        1.3
+      ],
+      "bytes": 123496
+    },
+    {
+      "id": "q_jellyfish_tower",
+      "file": "public/assets/models/q_jellyfish_tower.glb",
+      "code": "03_jellyfish_tower",
+      "variant": "D1",
+      "name": "#03 深海圓柱水母發光塔",
+      "tris": 1564,
+      "meshes": 9,
+      "materials": 9,
+      "min": [
+        -0.65,
+        0,
+        -0.65
+      ],
+      "max": [
+        0.65,
+        2.017,
+        0.65
+      ],
+      "size": [
+        1.3,
+        2.017,
+        1.3
+      ],
+      "bytes": 47140
+    },
+    {
+      "id": "q_kuroshio_arc",
+      "file": "public/assets/models/q_kuroshio_arc.glb",
+      "code": "02_kuroshio_arc",
+      "variant": "D1",
+      "name": "#02 黑潮弧形巨型大洋缸",
+      "tris": 3932,
+      "meshes": 12,
+      "materials": 12,
+      "min": [
+        -2.114,
+        0,
+        -0.876
+      ],
+      "max": [
+        2.114,
+        2.034,
+        0.876
+      ],
+      "size": [
+        4.229,
+        2.034,
+        1.752
+      ],
+      "bytes": 182664
+    },
+    {
+      "id": "q_penguin_glacier",
+      "file": "public/assets/models/q_penguin_glacier.glb",
+      "code": "05_penguin_glacier",
+      "variant": "D1",
+      "name": "#05 落地式巨型極地企鵝館",
+      "tris": 5914,
+      "meshes": 11,
+      "materials": 11,
+      "min": [
+        -2.83,
+        0,
+        -1.63
+      ],
+      "max": [
+        2.83,
+        3.29,
+        1.63
+      ],
+      "size": [
+        5.66,
+        3.29,
+        3.26
+      ],
+      "bytes": 217800
+    },
+    {
       "id": "q_reef_tank",
       "file": "public/assets/models/q_reef_tank.glb",
       "code": "01_reef_tank",
@@ -55,6 +185,84 @@
       "bytes": 264220
     },
     {
+      "id": "q_touch_pool",
+      "file": "public/assets/models/q_touch_pool.glb",
+      "code": "07_touch_pool",
+      "variant": "D1",
+      "name": "#07 潮間帶星沙觸摸池",
+      "tris": 3884,
+      "meshes": 12,
+      "materials": 12,
+      "min": [
+        -1.135,
+        0,
+        -0.863
+      ],
+      "max": [
+        1.135,
+        0.634,
+        0.863
+      ],
+      "size": [
+        2.27,
+        0.634,
+        1.725
+      ],
+      "bytes": 135624
+    },
+    {
+      "id": "q_tunnel_corner",
+      "file": "public/assets/models/q_tunnel_corner.glb",
+      "code": "09_tunnel_corner",
+      "variant": "D1",
+      "name": "#09 海底隧道 90° 轉角穹頂",
+      "tris": 3484,
+      "meshes": 9,
+      "materials": 9,
+      "min": [
+        -1.226,
+        0,
+        -1.226
+      ],
+      "max": [
+        1.226,
+        1.578,
+        1.226
+      ],
+      "size": [
+        2.451,
+        1.578,
+        2.451
+      ],
+      "bytes": 107384
+    },
+    {
+      "id": "q_tunnel_straight",
+      "file": "public/assets/models/q_tunnel_straight.glb",
+      "code": "08_tunnel_straight",
+      "variant": "D1",
+      "name": "#08 海底隧道直線段",
+      "tris": 2220,
+      "meshes": 10,
+      "materials": 10,
+      "min": [
+        -1.21,
+        0,
+        -1.201
+      ],
+      "max": [
+        1.21,
+        1.578,
+        1.201
+      ],
+      "size": [
+        2.42,
+        1.578,
+        2.403
+      ],
+      "bytes": 69244
+    },
+    {
       "id": "q_vending_machine",
       "file": "public/assets/models/q_vending_machine.glb",
       "code": "34_comm_vending_machine",
@@ -79,6 +287,32 @@
         0.798
       ],
       "bytes": 93184
+    },
+    {
+      "id": "q_wall_tank",
+      "file": "public/assets/models/q_wall_tank.glb",
+      "code": "10_wall_built_in_tank",
+      "variant": "D1",
+      "name": "#10 牆面嵌入式全景魚缸",
+      "tris": 4852,
+      "meshes": 12,
+      "materials": 12,
+      "min": [
+        -1.2,
+        0,
+        -0.474
+      ],
+      "max": [
+        1.2,
+        2.46,
+        0.474
+      ],
+      "size": [
+        2.4,
+        2.46,
+        0.948
+      ],
+      "bytes": 150888
     }
   ]
 }

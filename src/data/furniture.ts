@@ -217,6 +217,16 @@ export const FURNITURE: readonly FurnitureDef[] = [
   f('q_reef_tank', 'Q彈珊瑚礁展缸', '可愛Q版', 'floor', 480, 4, [2.45, 1.05]),
   f('q_vending_machine', '軟糖點心販賣機', '可愛Q版', 'floor', 200, 3, [1.06, 0.8]),
   f('q_shipwreck', 'Q版小沉船造景', '可愛Q版', 'floor', 380, 4, [2.36, 1.14]),
+  // batch 2A: tanks (workshop #01-10)
+  f('q_kuroshio_arc', '黑潮弧形大展缸', '可愛Q版', 'floor', 620, 4, [4.23, 1.75]),
+  f('q_jellyfish_tower', '水母泡泡圓柱缸', '可愛Q版', 'floor', 360, 3, [1.3, 1.3]),
+  f('q_hex_atrium', '六角糖果展缸', '可愛Q版', 'floor', 340, 3, [1.13, 1.3]),
+  f('q_penguin_glacier', '企鵝冰山樂園', '可愛Q版', 'floor', 900, 4, [5.66, 3.26]),
+  f('q_amazon_mangrove', '亞馬遜紅樹林缸', '可愛Q版', 'floor', 460, 4, [2.45, 1.15]),
+  f('q_touch_pool', '軟軟觸摸池', '可愛Q版', 'floor', 300, 3, [2.27, 1.73]),
+  f('q_tunnel_straight', '泡泡海底隧道（直）', '可愛Q版', 'floor', 520, 3, [2.42, 2.4]),
+  f('q_tunnel_corner', '泡泡海底隧道（轉角）', '可愛Q版', 'floor', 540, 3, [2.45, 2.45]),
+  f('q_wall_tank', '圓窗嵌牆展缸', '可愛Q版', 'floor', 420, 3, [2.4, 0.95]),
 ]
 
 /** The cute Q-style models (made by tools/asset-workshop) keep an ink outline in the hall and bounce like jelly. */

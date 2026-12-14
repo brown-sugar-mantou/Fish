@@ -22,6 +22,320 @@
       "code": "12_scenery_shipwreck",
       "id": "q_shipwreck",
       "large": true
+    },
+    {
+      "code": "02_kuroshio_arc",
+      "id": "q_kuroshio_arc",
+      "q": {
+        "accents": [
+          {
+            "type": "fish",
+            "at": [
+              0.33,
+              0.5,
+              0.55
+            ],
+            "scale": 1.6,
+            "color": "coral_pink"
+          },
+          {
+            "type": "fish",
+            "at": [
+              0.62,
+              0.62,
+              0.5
+            ],
+            "scale": 1.3,
+            "color": "coral_pink",
+            "turn": 180
+          },
+          {
+            "type": "bubbles",
+            "at": [
+              0.8,
+              0.45,
+              0.5
+            ],
+            "scale": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "code": "03_jellyfish_tower",
+      "id": "q_jellyfish_tower",
+      "q": {
+        "cfg": {
+          "baseColor": "#f7a8c8"
+        },
+        "accents": [
+          {
+            "type": "jelly",
+            "at": [
+              0.5,
+              0.62,
+              0.5
+            ],
+            "scale": 1.6,
+            "color": "coral_pink"
+          },
+          {
+            "type": "jelly",
+            "at": [
+              0.42,
+              0.4,
+              0.55
+            ],
+            "scale": 1.1,
+            "color": "#c79bf2"
+          }
+        ]
+      }
+    },
+    {
+      "code": "04_hex_atrium",
+      "id": "q_hex_atrium",
+      "q": {
+        "cfg": {
+          "baseColor": "#7fdcb5"
+        },
+        "accents": [
+          {
+            "type": "fish",
+            "at": [
+              0.5,
+              0.55,
+              0.5
+            ],
+            "scale": 1.3,
+            "turn": 30,
+            "color": "coral_pink"
+          },
+          {
+            "type": "bubbles",
+            "at": [
+              0.3,
+              0.5,
+              0.4
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "code": "05_penguin_glacier",
+      "id": "q_penguin_glacier",
+      "q": {
+        "icoDetail": 1,
+        "cfg": {
+          "baseColor": "#bfe6ff"
+        },
+        "accents": [
+          {
+            "type": "penguin",
+            "at": [
+              0.33,
+              1.0,
+              0.62
+            ],
+            "scale": 2.2,
+            "turn": -20
+          },
+          {
+            "type": "penguin",
+            "at": [
+              0.48,
+              1.0,
+              0.68
+            ],
+            "scale": 1.6,
+            "turn": 15
+          },
+          {
+            "type": "fish",
+            "at": [
+              0.7,
+              0.35,
+              0.5
+            ],
+            "scale": 1.5,
+            "color": "coral_pink"
+          }
+        ]
+      }
+    },
+    {
+      "code": "06_amazon_mangrove",
+      "id": "q_amazon_mangrove",
+      "q": {
+        "icoDetail": 1,
+        "tubeSegments": 5,
+        "cfg": {
+          "baseColor": "#ffcf8a"
+        },
+        "accents": [
+          {
+            "type": "fish",
+            "at": [
+              0.4,
+              0.45,
+              0.55
+            ],
+            "scale": 1.3,
+            "color": "coral_pink"
+          },
+          {
+            "type": "bubbles",
+            "at": [
+              0.7,
+              0.4,
+              0.5
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "code": "07_touch_pool",
+      "id": "q_touch_pool",
+      "q": {
+        "cfg": {
+          "baseColor": "#ff9e8a"
+        },
+        "accents": [
+          {
+            "type": "star",
+            "at": [
+              0.35,
+              0.75,
+              0.45
+            ],
+            "scale": 1.3
+          },
+          {
+            "type": "star",
+            "at": [
+              0.62,
+              0.75,
+              0.6
+            ],
+            "color": "butter_yellow",
+            "turn": 20
+          },
+          {
+            "type": "fish",
+            "at": [
+              0.5,
+              0.85,
+              0.35
+            ],
+            "scale": 1.1,
+            "color": "light_aqua"
+          }
+        ]
+      }
+    },
+    {
+      "code": "08_tunnel_straight",
+      "id": "q_tunnel_straight",
+      "q": {
+        "accents": [
+          {
+            "type": "fish",
+            "at": [
+              0.5,
+              0.85,
+              0.35
+            ],
+            "scale": 1.6
+          },
+          {
+            "type": "fish",
+            "at": [
+              0.5,
+              0.72,
+              0.75
+            ],
+            "scale": 1.2,
+            "color": "butter_yellow",
+            "turn": 180
+          }
+        ],
+        "glassColor": "#8fd8f5",
+        "glassOpacity": 0.5,
+        "glassDoubleSide": true,
+        "flipSunkGlass": true
+      }
+    },
+    {
+      "code": "09_tunnel_corner",
+      "id": "q_tunnel_corner",
+      "q": {
+        "accents": [
+          {
+            "type": "fish",
+            "at": [
+              0.55,
+              0.85,
+              0.55
+            ],
+            "scale": 1.6,
+            "turn": 45
+          },
+          {
+            "type": "bubbles",
+            "at": [
+              0.3,
+              0.75,
+              0.35
+            ],
+            "scale": 1.3
+          }
+        ],
+        "glassColor": "#8fd8f5",
+        "glassOpacity": 0.5,
+        "glassDoubleSide": true
+      }
+    },
+    {
+      "code": "10_wall_built_in_tank",
+      "id": "q_wall_tank",
+      "q": {
+        "cfg": {
+          "baseColor": "#ffd36e"
+        },
+        "accents": [
+          {
+            "type": "fish",
+            "at": [
+              0.4,
+              0.5,
+              0.5
+            ],
+            "scale": 1.5,
+            "color": "coral_pink"
+          },
+          {
+            "type": "fish",
+            "at": [
+              0.65,
+              0.62,
+              0.5
+            ],
+            "scale": 1.1,
+            "color": "light_aqua",
+            "turn": 180
+          },
+          {
+            "type": "bubbles",
+            "at": [
+              0.8,
+              0.45,
+              0.5
+            ]
+          }
+        ]
+      }
     }
   ]
 }

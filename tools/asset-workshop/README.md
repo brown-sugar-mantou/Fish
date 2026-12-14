@@ -13,5 +13,8 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium npm run assets:q   # Playwright 找不�
   `src/data/palette.ts` 的共用色、拿掉內建燈光與預覽魚、同材質網格合併、原點移到底面中心。參數在檔案開頭的 `Q`。
 - 輸出到 `public/assets/models/<id>.glb`，尺寸與面數寫進 `docs/manifests/q_workshop_manifest.json`。
 - 預算在 `modules.json`：一般 6,000 面、12 材質、250 KB；標 `large` 的大型地標／造景 10,000 面、360 KB。超過就失敗。
+- 單一模組的調整寫在 `modules.json` 該行的 `"q"`，會覆蓋 `qify.js` 的 `Q`：例如 `icoDetail` / `tubeSegments`（降面數）、
+  `cfg.baseColor`（主色）、`glassColor` / `glassOpacity` / `glassDoubleSide`（玻璃）、`flipSunkGlass`（修正工坊直隧道倒裝在地板下的玻璃）、
+  `accents`（可愛點綴：`fish`、`penguin`、`jelly`、`star`、`bubbles`，`at` 是模組外框內的 0..1 位置，另可給 `scale`、`color`、`turn`）。
 - 新模組要賣：在 `modules.json` 加一行，匯出後在 `src/data/furniture.ts` 的「可愛Q版」區加上商品（佔地照 manifest 的 size）。
   `q_` 開頭的模型在展館會加描邊，放下和點擊時有 Q 彈動作（`src/scenes/shop3d/jelly.ts`）。
